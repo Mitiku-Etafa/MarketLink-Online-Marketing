@@ -1,111 +1,85 @@
-import React, { useState, useEffect } from 'react';
-import { TrendingUp, ShoppingBag, Package, Star } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CreditCard, Package, ShoppingBag, Users } from 'lucide-react';
 import orderService from '../../services/orderService';
+import wishlistService from '../../services/wishlistService';
 import { useAuth } from '../../context/useAuth';
 
 const DashboardStats = () => {
   const { user } = useAuth();
-  const [statsData, setStatsData] = useState(null);
+  const [stats, setStats] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
     const fetchStats = async () => {
-      if (user?.role === 'seller') {
-        try {
+      setLoading(true);
+      setError('');
+      try {
+        let nextStats;
+        if (user?.role === 'seller' || user?.role === 'both') {
           const data = await orderService.getSellerStats();
-          setStatsData(data);
-        } catch (error) {
-          console.error('Error fetching dashboard stats:', error);
-        } finally {
-          setLoading(false);
+          nextStats = [
+            { label: 'Total Revenue', value: `$${Number(data.totalRevenue).toFixed(2)}`, icon: <CreditCard size={24} aria-hidden="true" /> },
+            { label: 'Orders', value: data.totalOrders, icon: <ShoppingBag size={24} aria-hidden="true" /> },
+            { label: 'Items Sold', value: data.itemsSold, icon: <Package size={24} aria-hidden="true" /> },
+            { label: 'Active Listings', value: data.activeProducts, icon: <Package size={24} aria-hidden="true" /> }
+          ];
+        } else if (user?.role === 'admin') {
+          const data = await orderService.getAdminStats();
+          nextStats = [
+            { label: 'Platform Revenue', value: `$${Number(data.totalRevenue).toFixed(2)}`, icon: <CreditCard size={24} aria-hidden="true" /> },
+            { label: 'Orders', value: data.totalOrders, icon: <ShoppingBag size={24} aria-hidden="true" /> },
+            { label: 'Users', value: data.totalUsers, icon: <Users size={24} aria-hidden="true" /> },
+            { label: 'Products', value: data.totalProducts, icon: <Package size={24} aria-hidden="true" /> }
+          ];
+        } else {
+          const [orders, wishlist] = await Promise.all([
+            orderService.getMyOrders(),
+            wishlistService.getWishlist()
+          ]);
+          const totalSpent = orders.reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
+          nextStats = [
+            { label: 'Total Orders', value: orders.length, icon: <ShoppingBag size={24} aria-hidden="true" /> },
+            { label: 'Total Spent', value: `$${totalSpent.toFixed(2)}`, icon: <CreditCard size={24} aria-hidden="true" /> },
+            { label: 'Wishlist Items', value: wishlist.length, icon: <Package size={24} aria-hidden="true" /> }
+          ];
         }
-      } else {
-        setLoading(false);
+        if (active) setStats(nextStats);
+      } catch (fetchError) {
+        console.error('Error fetching dashboard statistics:', fetchError);
+        if (active) setError('Dashboard statistics could not be loaded.');
+      } finally {
+        if (active) setLoading(false);
       }
     };
-    fetchStats();
+
+    if (user) fetchStats();
+    return () => {
+      active = false;
+    };
   }, [user]);
 
-  const stats = [
-    {
-      id: 'revenue',
-      title: 'Total Revenue',
-      value: statsData ? `$${statsData.totalRevenue}` : '$0',
-      change: '+12.5%',
-      icon: <TrendingUp size={24} />,
-      color: 'blue'
-    },
-    {
-      id: 'orders',
-      title: 'Total Orders',
-      value: statsData ? statsData.totalOrders : '0',
-      change: '+8.2%',
-      icon: <ShoppingBag size={24} />,
-      color: 'green'
-    },
-    {
-      id: 'products',
-      title: 'Active Products',
-      value: statsData ? statsData.activeProducts : '0',
-      change: '+3.1%',
-      icon: <Package size={24} />,
-      color: 'orange'
-    },
-    {
-      id: 'rating',
-      title: 'Customer Rating',
-      value: '4.8/5',
-      change: '+0.2',
-      icon: <Star size={24} />,
-      color: 'yellow'
-    },
-  ];
-
-  const getColorClasses = (color) => {
-    const colors = {
-      blue: 'bg-blue-50 border-blue-100 text-blue-600',
-      green: 'bg-green-50 border-green-100 text-green-600',
-      orange: 'bg-orange-50 border-orange-100 text-orange-600',
-      yellow: 'bg-yellow-50 border-yellow-100 text-yellow-600'
-    };
-    return colors[color] || colors.blue;
-  };
-
-  if (loading) return <div className="p-6 text-gray-500">Loading metrics...</div>;
+  if (loading) return <p className="p-6 text-gray-500">Loading metrics…</p>;
+  if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
 
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-2">Overview</h2>
-      <p className="text-gray-600 mb-6">Your marketplace performance summary</p>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat) => (
-          <div
-            key={stat.id}
-            className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow"
-          >
-            <div className="flex items-start justify-between">
-              <div className={`p-2 rounded-lg ${getColorClasses(stat.color)}`}>
-                {stat.icon}
-              </div>
-              <span className={`text-sm font-semibold px-2 py-1 rounded ${stat.change.startsWith('+')
-                  ? 'bg-green-100 text-green-600'
-                  : 'bg-red-100 text-red-600'
-                }`}>
-                {stat.change}
-              </span>
+    <section className="p-6">
+      <h2 className="mb-2 text-2xl font-bold text-gray-900">Overview</h2>
+      <p className="mb-6 text-gray-600">Account statistics from your marketplace data</p>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {stats.map(({ label, value, icon }) => (
+          <div key={label} className="rounded-xl border border-gray-200 bg-white p-5">
+            <div className="mb-4 inline-flex rounded-lg bg-blue-50 p-2 text-blue-600">
+              {icon}
             </div>
-
-            <h3 className="text-3xl font-bold text-gray-900 mt-4 mb-1">{stat.value}</h3>
-            <p className="text-gray-600 text-sm">{stat.title}</p>
-
-            <div className="mt-4 flex items-center text-xs text-gray-500">
-              <span>Compared to last month</span>
-            </div>
+            <p className="text-3xl font-bold text-gray-900">{value}</p>
+            <p className="mt-1 text-sm text-gray-600">{label}</p>
           </div>
         ))}
+        {stats.length === 0 && <p className="text-gray-600">No statistics are available.</p>}
       </div>
-    </div>
+    </section>
   );
 };
 

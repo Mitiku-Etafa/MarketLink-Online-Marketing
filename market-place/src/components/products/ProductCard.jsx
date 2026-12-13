@@ -1,18 +1,20 @@
 // src/components/products/ProductCard.jsx
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { ShoppingCart, Heart, Eye, Check } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { useCart } from '../../context/useCart';
 
 const ProductCard = ({ product }) => {
-  const { cartItems, addToCart } = useCart();
+  const { isInCart, savedItems, addToCart, addToWishlist, removeFromWishlist } = useCart();
+  const navigate = useNavigate();
   const [isAdding, setIsAdding] = useState(false);
   const [showAddedMessage, setShowAddedMessage] = useState(false);
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isUpdatingWishlist, setIsUpdatingWishlist] = useState(false);
 
-  // Check if product is already in cart
-  const isInCart = cartItems.some(item => item.id === product.id);
+  const isProductInCart = isInCart(product.id);
+  const isWishlisted = savedItems.some(item => String(item.id) === String(product.id));
   const price = Number(product.price || 0);
   const originalPrice = product.originalPrice ? Number(product.originalPrice) : null;
   const savings = originalPrice ? originalPrice - price : 0;
@@ -21,7 +23,7 @@ const ProductCard = ({ product }) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if (isInCart) {
+    if (isProductInCart) {
       // Navigate to cart page if already in cart
       globalThis.location.href = '/cart';
       return;
@@ -53,15 +55,31 @@ const ProductCard = ({ product }) => {
     console.log('Quick view:', product.id);
   };
 
-  const handleWishlist = (e) => {
+  const handleWishlist = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsWishlisted(!isWishlisted);
-    console.log('Wishlist toggle:', product.id);
+    setIsUpdatingWishlist(true);
+    try {
+      if (isWishlisted) {
+        await removeFromWishlist(product.id);
+        toast.success('Removed from wishlist');
+      } else {
+        await addToWishlist(product);
+        toast.success('Added to wishlist');
+      }
+    } catch (error) {
+      console.error('Failed to update wishlist:', error);
+      toast.error(error.message || 'Unable to update wishlist');
+      if (error.message.includes('Sign in')) {
+        navigate('/login', { state: { from: globalThis.location.pathname } });
+      }
+    } finally {
+      setIsUpdatingWishlist(false);
+    }
   };
 
   const getButtonClass = () => {
-    if (isInCart) {
+    if (isProductInCart) {
       return 'bg-green-100 text-green-700 hover:bg-green-200';
     }
     if (isAdding) {
@@ -82,7 +100,7 @@ const ProductCard = ({ product }) => {
         </>
       );
     }
-    if (isInCart) {
+    if (isProductInCart) {
       return (
         <>
           <Check size={18} />
@@ -157,9 +175,10 @@ const ProductCard = ({ product }) => {
             </button>
             <button
               onClick={handleWishlist}
+              disabled={isUpdatingWishlist}
               className="bg-white p-2 rounded-full shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 hover:bg-gray-100 mx-1"
               type="button"
-              aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+              aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
             >
               <Heart
                 size={20}

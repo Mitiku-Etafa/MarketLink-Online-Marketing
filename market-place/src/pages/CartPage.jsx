@@ -310,21 +310,12 @@ const CartPage = () => {
                       </button>
 
                       <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                        <p className="self-center text-sm text-gray-500">Cart changes are saved automatically.</p>
                         <button
                           onClick={handleClearCart}
                           className="px-6 py-3 border border-red-300 text-red-600 font-medium rounded-lg hover:bg-red-50 transition-colors"
                         >
                           Clear Cart
-                        </button>
-                        <button
-                          onClick={() => {
-                            // You can implement save cart to localStorage or backend
-                            globalThis.localStorage.setItem('savedCart', JSON.stringify(cartItems));
-                            toast.success('Cart saved! You can retrieve it later.');
-                          }}
-                          className="px-6 py-3 border border-blue-300 text-blue-600 font-medium rounded-lg hover:bg-blue-50 transition-colors"
-                        >
-                          Save Cart
                         </button>
                       </div>
                     </div>

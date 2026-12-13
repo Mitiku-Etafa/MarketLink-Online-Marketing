@@ -1,118 +1,83 @@
-import React, { useState, useEffect } from 'react';
-import { Eye, ChevronDown, Filter, Package } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import orderService from '../../services/orderService';
-import { toast } from 'react-hot-toast';
+import { useAuth } from '../../context/useAuth';
 
 const RecentOrders = () => {
   const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [expandedOrder, setExpandedOrder] = useState(null);
+  const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchRecentOrders = async () => {
+    let active = true;
+    const fetchOrders = async () => {
       try {
-        setLoading(true);
-        const data = await orderService.getMyOrders();
-        setOrders(data.slice(0, 5));
-      } catch (error) {
-        console.error('Error fetching recent orders:', error);
+        const data = user?.role === 'seller' || user?.role === 'both'
+          ? await orderService.getSellerOrders()
+          : await orderService.getMyOrders();
+        if (active) setOrders(data.slice(0, 5));
+      } catch (fetchError) {
+        console.error('Error fetching recent orders:', fetchError);
+        if (active) setError('Recent orders could not be loaded.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-    fetchRecentOrders();
-  }, []);
+    if (user) fetchOrders();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
-  const getStatusClass = (status) => {
-    switch (status) {
-      case 'Delivered': return 'bg-green-100 text-green-800 border-green-200';
-      case 'Processing': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'Shipped': return 'bg-purple-100 text-purple-800 border-purple-200';
-      case 'Pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="bg-white rounded-xl shadow-lg p-12 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p className="text-gray-500">Loading recent orders...</p>
-      </div>
-    );
-  }
-
-  const filteredOrders = orders.filter(order =>
-    statusFilter === 'all' || order.status === statusFilter
-  );
+  if (loading) return <p className="p-8 text-center text-gray-500">Loading recent orders…</p>;
 
   return (
-    <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100">
-      <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/30">
+    <section className="overflow-hidden rounded-xl border border-gray-100 bg-white">
+      <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/30 p-6">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Recent Activity</h2>
-          <p className="text-sm text-gray-500">Your latest transactions</p>
+          <h2 className="text-xl font-bold text-gray-800">Recent Orders</h2>
+          <p className="text-sm text-gray-500">Latest orders recorded for this account</p>
         </div>
-        <button
-          onClick={() => navigate('/dashboard/orders')}
-          className="text-blue-600 font-bold text-sm hover:underline"
-        >
-          View Full History
+        <button type="button" onClick={() => navigate('/dashboard/orders')} className="text-sm font-bold text-blue-600 hover:underline">
+          View Order History
         </button>
       </div>
-
-      <div className="overflow-x-auto">
-        {filteredOrders.length > 0 ? (
+      {error ? (
+        <p role="alert" className="p-8 text-center text-red-700">{error}</p>
+      ) : orders.length === 0 ? (
+        <p className="p-8 text-center text-gray-600">No orders have been recorded yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-100">
             <thead className="bg-gray-50/50">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Order</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Date</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Amount</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Status</th>
-                <th className="px-6 py-4 text-right text-xs font-black text-gray-400 uppercase tracking-widest">Action</th>
+                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Order</th>
+                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Date</th>
+                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Amount</th>
+                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50 bg-white">
-              {filteredOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50/50 transition-colors">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="font-bold text-gray-900">#ORD-{order.id}</span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {new Date(order.created_at).toLocaleDateString()}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="font-black text-gray-900">${Number(order.total_amount).toFixed(2)}</span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase border ${getStatusClass(order.status)}`}>
-                      {order.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right">
-                    <button
-                      onClick={() => navigate('/dashboard/orders')}
-                      className="p-2 text-gray-400 hover:text-blue-600 transition-colors"
-                    >
-                      <Eye size={18} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-gray-50">
+              {orders.map((order) => {
+                const amount = user?.role === 'seller' || user?.role === 'both'
+                  ? Number(order.sellerTotal || 0)
+                  : Number(order.total_amount || 0);
+                return (
+                  <tr key={order.id}>
+                    <td className="px-6 py-4 font-semibold text-gray-900">#ORD-{order.id}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">{new Date(order.created_at).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 font-semibold text-gray-900">${amount.toFixed(2)}</td>
+                    <td className="px-6 py-4 text-sm text-gray-700">{order.status}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
-        ) : (
-          <div className="p-12 text-center">
-            <div className="text-4xl mb-4">🛒</div>
-            <p className="text-gray-500 font-medium">No recent orders found</p>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </section>
   );
 };
 

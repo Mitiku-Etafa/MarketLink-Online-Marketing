@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/authController.test.js test/api.integration.test.js",
+    "migrate:content": "node scripts/setup-content.js",
+    "migrate:user-data": "node scripts/setup-user-data.js",
+    "migrate:addresses": "node scripts/setup-addresses.js",
     "dev": "nodemon server.js"
   },
   "keywords": [],

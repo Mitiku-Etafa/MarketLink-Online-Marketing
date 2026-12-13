@@ -25,6 +25,12 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/products', productRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/sellers', require('./routes/sellerRoutes'));
+app.use('/api/content', require('./routes/contentRoutes'));
+app.use('/api/support', require('./routes/supportRoutes'));
+app.use('/api/cart', require('./routes/cartRoutes'));
+app.use('/api/wishlist', require('./routes/wishlistRoutes'));
+app.use('/api/addresses', require('./routes/addressRoutes'));
 app.use('/api/upload', uploadRoutes);
 app.use('/api/newsletter', require('./routes/newsletterRoutes'));
 

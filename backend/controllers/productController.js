@@ -248,7 +248,12 @@ const createProduct = async (req, res) => {
 // @route   GET /api/products/categories
 const getCategories = async (req, res) => {
     try {
-        const [rows] = await db.query('SELECT * FROM categories');
+        const [rows] = await db.query(
+            `SELECT c.*,
+                (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count
+            FROM categories c
+            ORDER BY c.name`
+        );
         res.json(rows);
     } catch (error) {
         console.error(error);

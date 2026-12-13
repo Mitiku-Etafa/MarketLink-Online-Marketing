@@ -1,25 +1,33 @@
-// data/data.js
+const API_BASE_URL = process.env.MARKETLINK_API_URL || 'http://localhost:5000/api';
 
-// Sample product data for MarketLink Online
-const products = [
-  { id: 1, name: "Laptop", price: 1200, category: "Electronics" },
-  { id: 2, name: "Smartphone", price: 800, category: "Electronics" },
-  { id: 3, name: "Running Shoes", price: 100, category: "Sports" },
-  { id: 4, name: "Backpack", price: 50, category: "Accessories" }
-];
+async function getProducts() {
+  const response = await fetch(`${API_BASE_URL}/products`);
 
-// Function to display all products
-function showProducts() {
-  console.log("=== MarketLink Products ===");
+  if (!response.ok) {
+    throw new Error(`Products API request failed with status ${response.status}`);
+  }
+
+  const products = await response.json();
+  if (!Array.isArray(products)) {
+    throw new Error('Products API returned an invalid response');
+  }
+
+  return products;
+}
+
+async function showProducts() {
+  const products = await getProducts();
+  console.log('=== MarketLink Products ===');
   products.forEach((product) => {
-    console.log(`${product.id}. ${product.name} - ${product.category} - $${product.price}`);
+    console.log(`${product.id}. ${product.name} - ${product.category_name || product.category || 'Uncategorized'} - $${product.price}`);
   });
 }
 
-// Export the data and function
-module.exports = { products, showProducts };
+module.exports = { getProducts, showProducts };
 
-// If run directly, show products
 if (require.main === module) {
-  showProducts();
+  showProducts().catch((error) => {
+    console.error('Unable to load MarketLink products:', error.message);
+    process.exitCode = 1;
+  });
 }

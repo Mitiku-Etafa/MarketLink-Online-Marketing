@@ -1,18 +1,19 @@
-import React, { useState } from 'react';
-import { Search, MessageCircle, Phone, Mail, BookOpen, Shield, ShoppingBag, Truck, CreditCard, ChevronDown, ChevronRight, Send, CheckCircle, Clock, User, HelpCircle, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Search, MessageCircle, Mail, BookOpen, Shield, ShoppingBag, Truck, CreditCard, ChevronDown, ChevronRight, Send, CheckCircle, HelpCircle, Sparkles } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import contentService from '../services/contentService';
+import supportService from '../services/supportService';
 
 const HelpPage = () => {
   const navigate = useNavigate();
+  const [helpFaqs, setHelpFaqs] = useState([]);
+  const [helpArticles, setHelpArticles] = useState([]);
+  const [contentLoading, setContentLoading] = useState(true);
+  const [contentError, setContentError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [showResults, setShowResults] = useState(false);
   const [expandedFaq, setExpandedFaq] = useState(null);
-  const [showChatModal, setShowChatModal] = useState(false);
-  const [chatMessages, setChatMessages] = useState([
-    { type: 'bot', text: 'Hello! How can I help you today?' }
-  ]);
-  const [chatInput, setChatInput] = useState('');
   const [contactForm, setContactForm] = useState({
     name: '',
     email: '',
@@ -20,6 +21,34 @@ const HelpPage = () => {
     message: ''
   });
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [ticketId, setTicketId] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      contentService.getPublishedContent('help_faq'),
+      contentService.getPublishedContent('help_article')
+    ])
+      .then(([faqItems, articles]) => {
+        if (active) {
+          setHelpFaqs(faqItems);
+          setHelpArticles(articles);
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load help content:', error);
+        if (active) setContentError('Unable to load help content. Please try again later.');
+      })
+      .finally(() => {
+        if (active) setContentLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const categories = [
     { title: 'My Orders', icon: <ShoppingBag size={24} />, desc: 'Track deliveries, change orders', path: '/orders', color: 'blue' },
@@ -28,58 +57,20 @@ const HelpPage = () => {
     { title: 'Security', icon: <Shield size={24} />, desc: 'Privacy, password reset', path: '/security', color: 'red' },
   ];
 
-  const faqs = [
-    {
-      category: 'Orders & Shipping',
-      questions: [
-        { q: 'How do I track my order?', a: 'You can track your order by going to "My Orders" in your dashboard. Click on the order you want to track and you\'ll see real-time updates on its status and location.' },
-        { q: 'Can I change my shipping address after ordering?', a: 'Yes, but only if your order hasn\'t shipped yet. Go to "My Orders", select the order, and click "Edit Shipping Address". Once shipped, contact our support team.' },
-        { q: 'What are the delivery times?', a: 'Standard delivery takes 3-5 business days. Express delivery takes 1-2 business days. International shipping varies by destination, typically 7-14 business days.' },
-      ]
-    },
-    {
-      category: 'Payments & Refunds',
-      questions: [
-        { q: 'What payment methods do you accept?', a: 'We accept all major credit cards (Visa, Mastercard, American Express), PayPal, Apple Pay, Google Pay, and bank transfers.' },
-        { q: 'When will I receive my refund?', a: 'Refunds are processed within 3-5 business days after we receive your return. The money will be credited back to your original payment method.' },
-        { q: 'How do I request a refund?', a: 'Go to "My Orders", select the item you want to return, click "Request Refund", fill out the form, and submit. We\'ll send you a return label via email.' },
-      ]
-    },
-    {
-      category: 'Account & Security',
-      questions: [
-        { q: 'How do I verify my account?', a: 'After registering, check your email for a verification link. Click the link to verify your account. If you didn\'t receive it, go to Settings > Resend Verification Email.' },
-        { q: 'I forgot my password. What should I do?', a: 'Click "Forgot Password" on the login page, enter your email, and we\'ll send you a password reset link within minutes.' },
-        { q: 'How do I enable two-factor authentication?', a: 'Go to Settings > Security > Two-Factor Authentication. Follow the instructions to set up 2FA using your phone or authenticator app.' },
-      ]
-    },
-    {
-      category: 'Selling on MarketLink',
-      questions: [
-        { q: 'How do I become a seller?', a: 'Click "Become a Seller" in the navigation menu, complete the registration form, verify your identity, and set up your payment method. Approval typically takes 1-2 business days.' },
-        { q: 'What are the seller fees?', a: 'We charge a 10% commission on each sale plus a small payment processing fee (2.9% + $0.30 per transaction). No monthly fees or listing fees.' },
-        { q: 'How do I list a product?', a: 'After becoming a seller, go to your Seller Dashboard > Products > Add New Product. Fill in the product details, upload images, set pricing, and publish.' },
-      ]
-    }
-  ];
-
-  const helpArticles = [
-    { title: 'Getting Started Guide', category: 'General', keywords: 'start begin new account register' },
-    { title: 'Track My Package', category: 'Orders', keywords: 'track order shipping delivery location' },
-    { title: 'Request a Refund', category: 'Returns', keywords: 'refund return money back exchange' },
-    { title: 'Seller Fees Breakdown', category: 'Selling', keywords: 'fees commission selling costs' },
-    { title: 'Payment Methods', category: 'Payments', keywords: 'payment pay credit card paypal' },
-    { title: 'Account Security', category: 'Security', keywords: 'security password 2fa authentication' },
-    { title: 'Shipping Rates', category: 'Shipping', keywords: 'shipping delivery cost rates international' },
-    { title: 'Product Returns Policy', category: 'Returns', keywords: 'return policy exchange warranty' },
-  ];
-
   const handleSearch = (query) => {
     setSearchQuery(query);
     if (query.length > 2) {
-      const results = helpArticles.filter(article =>
+      const searchableContent = [
+        ...helpArticles,
+        ...helpFaqs.map(faq => ({
+          title: faq.title,
+          category: faq.category,
+          keywords: `${faq.title} ${faq.body}`
+        }))
+      ];
+      const results = searchableContent.filter(article =>
         article.title.toLowerCase().includes(query.toLowerCase()) ||
-        article.keywords.toLowerCase().includes(query.toLowerCase())
+        (article.keywords || '').toLowerCase().includes(query.toLowerCase())
       );
       setSearchResults(results);
       setShowResults(true);
@@ -93,23 +84,21 @@ const HelpPage = () => {
     setExpandedFaq(expandedFaq === key ? null : key);
   };
 
-  const handleChatSend = () => {
-    if (chatInput.trim()) {
-      setChatMessages([...chatMessages,
-      { type: 'user', text: chatInput },
-      { type: 'bot', text: 'Thank you for your message! A support agent will respond shortly. In the meantime, you can browse our FAQ section below.' }
-      ]);
-      setChatInput('');
-    }
-  };
-
-  const handleContactSubmit = (e) => {
+  const handleContactSubmit = async (e) => {
     e.preventDefault();
-    setFormSubmitted(true);
-    setTimeout(() => {
-      setFormSubmitted(false);
+    setFormError('');
+    setIsSubmitting(true);
+    try {
+      const result = await supportService.submitMessage(contactForm);
+      setTicketId(result.ticketId);
+      setFormSubmitted(true);
       setContactForm({ name: '', email: '', subject: '', message: '' });
-    }, 3000);
+    } catch (error) {
+      console.error('Failed to submit support message:', error);
+      setFormError(error.response?.data?.message || 'Unable to send your message. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getColorClasses = (color) => {
@@ -119,8 +108,13 @@ const HelpPage = () => {
       green: { bg: 'bg-green-50', text: 'text-green-600', hover: 'hover:bg-green-100' },
       red: { bg: 'bg-red-50', text: 'text-red-600', hover: 'hover:bg-red-100' },
     };
+
     return colors[color] || colors.blue;
   };
+  const faqGroups = Array.from(new Set(helpFaqs.map(faq => faq.category))).map(category => ({
+    category,
+    questions: helpFaqs.filter(faq => faq.category === category)
+  }));
 
   return (
     <div className="bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 min-h-screen">
@@ -132,10 +126,10 @@ const HelpPage = () => {
         <div className="container mx-auto px-4 relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/20 rounded-full text-white text-sm font-bold mb-6 backdrop-blur-sm">
             <Sparkles size={16} className="animate-spin-slow" />
-            24/7 Support Available
+            Help Center
           </div>
           <h1 className="text-4xl md:text-6xl font-black text-white mb-4 tracking-tight">How can we help you?</h1>
-          <p className="text-xl text-blue-100 mb-8">Search our knowledge base or get in touch with our support team</p>
+          <p className="text-xl text-blue-100 mb-8">Search published help content or send us a support request</p>
 
           <div className="max-w-3xl mx-auto relative group">
             <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors z-10" size={24} />
@@ -148,11 +142,11 @@ const HelpPage = () => {
             />
 
             {/* Search Results Dropdown */}
-            {showResults && searchResults.length > 0 && (
+            {showResults && (
               <div className="absolute top-full mt-4 w-full bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-in slide-in-from-top-4 duration-300">
-                {searchResults.map((result, i) => (
+                {searchResults.length > 0 ? searchResults.map((result) => (
                   <button
-                    key={i}
+                    key={`${result.category}-${result.title}`}
                     onClick={() => {
                       setShowResults(false);
                       setSearchQuery('');
@@ -168,20 +162,23 @@ const HelpPage = () => {
                     </div>
                     <ChevronRight className="ml-auto text-gray-400" size={20} />
                   </button>
-                ))}
+                )) : (
+                  <p className="px-6 py-4 text-left text-gray-600">
+                    No published help content matches this search.
+                  </p>
+                )}
               </div>
             )}
           </div>
 
           <div className="mt-8 flex flex-wrap justify-center gap-4 text-sm">
-            <span className="text-blue-200 font-semibold">Popular:</span>
-            {['Track my package', 'Request a refund', 'Seller fees', 'Payment methods'].map((term, i) => (
+            {helpArticles.slice(0, 4).map((article) => (
               <button
-                key={i}
-                onClick={() => handleSearch(term)}
+                key={article.id}
+                onClick={() => handleSearch(article.title)}
                 className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-full text-white font-semibold transition-all backdrop-blur-sm"
               >
-                {term}
+                {article.title}
               </button>
             ))}
           </div>
@@ -195,59 +192,47 @@ const HelpPage = () => {
             <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all shadow-lg">
               <MessageCircle size={32} className="text-white" />
             </div>
-            <h3 className="text-2xl font-black text-gray-900 mb-3">Live Chat</h3>
-            <p className="text-gray-600 mb-6 leading-relaxed">Connect with our support team instantly and get real-time assistance</p>
+            <h3 className="text-2xl font-black text-gray-900 mb-3">Contact Support</h3>
+            <p className="text-gray-600 mb-6 leading-relaxed">Send a support request using the form on this page.</p>
             <button
-              onClick={() => setShowChatModal(true)}
+              onClick={() => document.getElementById('contact-form')?.scrollIntoView({ behavior: 'smooth' })}
               className="w-full px-8 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-2xl font-black hover:shadow-xl transition-all transform hover:scale-105"
             >
-              Start Chat Now
+              Send a Message
             </button>
-            <div className="mt-4 flex items-center justify-center gap-2 text-sm text-green-600 font-semibold">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              12 agents online
-            </div>
           </div>
 
           <div className="bg-white p-10 rounded-[2.5rem] shadow-2xl border border-gray-100 group hover:-translate-y-2 hover:shadow-purple-200 transition-all">
             <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-fuchsia-500 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all shadow-lg">
-              <Phone size={32} className="text-white" />
+              <HelpCircle size={32} className="text-white" />
             </div>
-            <h3 className="text-2xl font-black text-gray-900 mb-3">Call Center</h3>
-            <p className="text-gray-600 mb-6 leading-relaxed">Speak directly with our expert support team for complex issues</p>
-            <a
-              href="tel:+15555HELP"
+            <h3 className="text-2xl font-black text-gray-900 mb-3">Frequently Asked Questions</h3>
+            <p className="text-gray-600 mb-6 leading-relaxed">Browse published answers to common questions.</p>
+            <Link
+              to="/faq"
               className="block w-full px-8 py-4 bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white rounded-2xl font-black hover:shadow-xl transition-all transform hover:scale-105 text-center"
             >
-              +1 (555) 435-7000
-            </a>
-            <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-600 font-semibold">
-              <Clock size={16} />
-              Mon-Fri 9AM-6PM EST
-            </div>
+              Browse FAQs
+            </Link>
           </div>
 
           <div className="bg-white p-10 rounded-[2.5rem] shadow-2xl border border-gray-100 group hover:-translate-y-2 hover:shadow-green-200 transition-all">
             <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-500 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all shadow-lg">
               <Mail size={32} className="text-white" />
             </div>
-            <h3 className="text-2xl font-black text-gray-900 mb-3">Email Support</h3>
-            <p className="text-gray-600 mb-6 leading-relaxed">Send us detailed inquiries and get a response within 24 hours</p>
+            <h3 className="text-2xl font-black text-gray-900 mb-3">Help Topics</h3>
+            <p className="text-gray-600 mb-6 leading-relaxed">Browse help topics and their published guidance.</p>
             <a
-              href="mailto:support@marketlink.com"
+              href="#help-topics"
               className="block w-full px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-2xl font-black hover:shadow-xl transition-all transform hover:scale-105 text-center"
             >
-              Send Email
+              Browse Topics
             </a>
-            <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-600 font-semibold">
-              <Clock size={16} />
-              Response in ~ 24 hours
-            </div>
           </div>
         </div>
 
         {/* Browse by Topic */}
-        <div className="max-w-6xl mx-auto mb-20">
+        <div id="help-topics" className="max-w-6xl mx-auto mb-20">
           <h2 className="text-4xl font-black text-gray-900 mb-4 text-center">Browse by Topic</h2>
           <p className="text-center text-gray-600 mb-12 text-lg">Quick access to the most common help topics</p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -278,7 +263,15 @@ const HelpPage = () => {
           <h2 className="text-4xl font-black text-gray-900 mb-4 text-center">Frequently Asked Questions</h2>
           <p className="text-center text-gray-600 mb-12 text-lg">Find quick answers to common questions</p>
 
-          {faqs.map((category, catIndex) => (
+          {contentLoading ? (
+            <p className="text-center text-gray-600" role="status">Loading help content...</p>
+          ) : contentError ? (
+            <p className="text-center text-red-700" role="alert">{contentError}</p>
+          ) : faqGroups.length === 0 ? (
+            <p className="text-center text-gray-600 bg-white rounded-2xl p-8">
+              No help answers are currently published. Please check back later.
+            </p>
+          ) : faqGroups.map((category, catIndex) => (
             <div key={catIndex} className="mb-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-3">
                 <div className="w-1 h-8 bg-gradient-to-b from-blue-600 to-purple-600 rounded-full"></div>
@@ -289,14 +282,14 @@ const HelpPage = () => {
                   const isExpanded = expandedFaq === `${catIndex}-${qIndex}`;
                   return (
                     <div
-                      key={qIndex}
+                      key={faq.id}
                       className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all"
                     >
                       <button
                         onClick={() => toggleFaq(catIndex, qIndex)}
                         className="w-full px-8 py-6 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
                       >
-                        <h4 className="font-bold text-gray-900 text-lg pr-4">{faq.q}</h4>
+                        <h4 className="font-bold text-gray-900 text-lg pr-4">{faq.title}</h4>
                         <ChevronDown
                           className={`flex-shrink-0 text-blue-600 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
                           size={24}
@@ -307,7 +300,7 @@ const HelpPage = () => {
                       >
                         <div className="px-8 pb-6 pt-2">
                           <div className="pl-4 border-l-4 border-blue-500 text-gray-700 leading-relaxed">
-                            {faq.a}
+                            {faq.body}
                           </div>
                         </div>
                       </div>
@@ -323,7 +316,7 @@ const HelpPage = () => {
         <div className="max-w-4xl mx-auto mb-20">
           <div className="bg-white rounded-[3rem] shadow-2xl p-12 border border-gray-100">
             <h2 className="text-3xl font-black text-gray-900 mb-3 text-center">Still Need Help?</h2>
-            <p className="text-center text-gray-600 mb-10">Send us a message and we'll get back to you as soon as possible</p>
+            <p className="text-center text-gray-600 mb-10">Send a message for the support team to review.</p>
 
             {formSubmitted ? (
               <div className="text-center py-12 animate-in fade-in zoom-in duration-500">
@@ -331,20 +324,35 @@ const HelpPage = () => {
                   <CheckCircle size={40} className="text-green-600" />
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900 mb-3">Message Sent!</h3>
-                <p className="text-gray-600">We'll get back to you within 24 hours.</p>
+                <p className="text-gray-600">Your request was saved. Reference: {ticketId}.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormSubmitted(false);
+                    setTicketId(null);
+                  }}
+                  className="mt-6 text-blue-600 font-semibold hover:text-blue-800"
+                >
+                  Send another message
+                </button>
               </div>
             ) : (
-              <form onSubmit={handleContactSubmit} className="space-y-6">
+              <form id="contact-form" onSubmit={handleContactSubmit} className="space-y-6">
+                <p className="text-sm text-gray-500">
+                  Your contact details and message will be stored so the support team can review your request.
+                </p>
+                {formError && <p className="text-sm text-red-700" role="alert">{formError}</p>}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-2">Your Name *</label>
                     <input
                       type="text"
                       required
+                      maxLength={120}
                       value={contactForm.name}
                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                       className="w-full px-6 py-4 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all"
-                      placeholder="John Doe"
+                      placeholder="Your name"
                     />
                   </div>
                   <div>
@@ -352,10 +360,11 @@ const HelpPage = () => {
                     <input
                       type="email"
                       required
+                      maxLength={254}
                       value={contactForm.email}
                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                       className="w-full px-6 py-4 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all"
-                      placeholder="john@example.com"
+                      placeholder="name@example.com"
                     />
                   </div>
                 </div>
@@ -364,6 +373,7 @@ const HelpPage = () => {
                   <input
                     type="text"
                     required
+                    maxLength={200}
                     value={contactForm.subject}
                     onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
                     className="w-full px-6 py-4 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all"
@@ -374,6 +384,8 @@ const HelpPage = () => {
                   <label className="block text-sm font-bold text-gray-700 mb-2">Message *</label>
                   <textarea
                     required
+                    minLength={5}
+                    maxLength={5000}
                     value={contactForm.message}
                     onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                     rows="6"
@@ -383,10 +395,11 @@ const HelpPage = () => {
                 </div>
                 <button
                   type="submit"
-                  className="w-full px-8 py-5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl font-black text-lg hover:shadow-2xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-3"
+                  disabled={isSubmitting}
+                  className="w-full px-8 py-5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl font-black text-lg hover:shadow-2xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-wait"
                 >
                   <Send size={20} />
-                  Send Message
+                  {isSubmitting ? 'Sending...' : 'Send Message'}
                 </button>
               </form>
             )}
@@ -402,10 +415,9 @@ const HelpPage = () => {
             <div className="w-24 h-24 bg-white/20 rounded-3xl flex items-center justify-center mb-8 backdrop-blur-sm">
               <BookOpen size={48} className="text-white" />
             </div>
-            <h2 className="text-4xl md:text-5xl font-black mb-6 leading-tight">Comprehensive User Guides</h2>
+            <h2 className="text-4xl md:text-5xl font-black mb-6 leading-tight">Help and Account Links</h2>
             <p className="text-indigo-100 text-lg mb-8 leading-relaxed">
-              New to MarketPlace? Check out our getting started guide for buyers and sellers.
-              We walk you through everything from your first purchase to managing your store.
+              Browse approved help answers or visit the account areas relevant to your request.
             </p>
             <div className="flex flex-wrap gap-4">
               <button
@@ -424,89 +436,21 @@ const HelpPage = () => {
           </div>
 
           <div className="lg:w-1/2 grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
-            {[
-              { q: 'How do I track my order?', a: 'Visit your dashboard under My Orders', icon: <ShoppingBag size={20} /> },
-              { q: 'When will I get my refund?', a: 'Usually within 3-5 business days', icon: <CreditCard size={20} /> },
-              { q: 'How to verify my account?', a: 'Check your email for the verification link', icon: <Shield size={20} /> },
-              { q: 'Can I change my address?', a: 'Yes, if the order hasn\'t shipped yet', icon: <Truck size={20} /> },
-            ].map((item, i) => (
-              <div key={i} className="group bg-white/10 p-6 rounded-3xl backdrop-blur-sm border border-white/10 hover:bg-white/20 hover:scale-105 transition-all cursor-pointer">
+            {helpFaqs.slice(0, 4).map((faq) => (
+              <div key={faq.id} className="bg-white/10 p-6 rounded-3xl backdrop-blur-sm border border-white/10">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="text-blue-300">{item.icon}</div>
-                  <h5 className="font-bold text-white">{item.q}</h5>
+                  <div className="text-blue-300"><HelpCircle size={20} /></div>
+                  <h5 className="font-bold text-white">{faq.title}</h5>
                 </div>
-                <p className="text-indigo-100 text-sm leading-relaxed ml-8">{item.a}</p>
+                <p className="text-indigo-100 text-sm leading-relaxed ml-8">{faq.body}</p>
               </div>
             ))}
+            {!contentLoading && !contentError && helpFaqs.length === 0 && (
+              <p className="text-indigo-100 sm:col-span-2">Approved help answers will appear here when published.</p>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Live Chat Modal */}
-      {showChatModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end md:items-center justify-center p-4 animate-in fade-in duration-300">
-          <div className="bg-white rounded-t-3xl md:rounded-3xl w-full md:max-w-2xl max-h-[80vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom-4 md:slide-in-from-bottom-0 duration-500">
-            {/* Chat Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 rounded-t-3xl flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                  <MessageCircle className="text-white" size={24} />
-                </div>
-                <div>
-                  <h3 className="font-black text-white text-lg">Live Support Chat</h3>
-                  <div className="flex items-center gap-2 text-sm text-blue-100">
-                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                    Online now
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowChatModal(false)}
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors"
-              >
-                <ChevronDown className="text-white" size={24} />
-              </button>
-            </div>
-
-            {/* Chat Messages */}
-            <div className="flex-1 p-6 space-y-4 overflow-y-auto bg-gray-50">
-              {chatMessages.map((msg, i) => (
-                <div key={i} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300`}>
-                  <div className={`max-w-[80%] px-6 py-4 rounded-3xl ${msg.type === 'user' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white' : 'bg-white border border-gray-200 text-gray-900'}`}>
-                    {msg.type === 'bot' && (
-                      <div className="flex items-center gap-2 mb-2">
-                        <User size={16} className="text-blue-600" />
-                        <span className="text-xs font-bold text-blue-600">Support Agent</span>
-                      </div>
-                    )}
-                    <p className="leading-relaxed">{msg.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Chat Input */}
-            <div className="p-6 border-t border-gray-200 bg-white rounded-b-3xl">
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleChatSend()}
-                  placeholder="Type your message..."
-                  className="flex-1 px-6 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all"
-                />
-                <button
-                  onClick={handleChatSend}
-                  className="px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl font-black hover:shadow-lg transition-all transform hover:scale-105"
-                >
-                  <Send size={20} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       <style>{`
         @keyframes spin-slow {

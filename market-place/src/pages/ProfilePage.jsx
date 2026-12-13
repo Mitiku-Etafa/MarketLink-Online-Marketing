@@ -1,6 +1,9 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { useCart } from '../context/useCart';
+import orderService from '../services/orderService';
+import addressService from '../services/addressService';
 import { Button, Input, Alert, Badge, Avatar } from '../components/ui';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import {
@@ -14,38 +17,67 @@ import {
 
 const ProfilePage = () => {
   const { user, updateProfile, logout, switchToSeller } = useAuth();
-  const { orderHistory = [], wishlist = [] } = useCart();
+  const { savedItems = [] } = useCart();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({});
   const [loading, setLoading] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [addresses, setAddresses] = useState([]);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [activeTab, setActiveTab] = useState('overview');
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Mock data for demonstration
-  const mockOrders = orderHistory.length > 0 ? orderHistory : [
-    { id: 'ORD-001', date: new Date(), status: 'delivered', total: 149.99, items: 3 },
-    { id: 'ORD-002', date: new Date(Date.now() - 86400000), status: 'shipped', total: 89.5, items: 2 },
-    { id: 'ORD-003', date: new Date(Date.now() - 172800000), status: 'processing', total: 299.99, items: 5 },
-  ];
-
-  const mockWishlist = wishlist.length > 0 ? wishlist : [
-    { id: 1, name: 'Wireless Headphones', price: 199.99, image: '🎧' },
-    { id: 2, name: 'Smart Watch', price: 299.99, image: '⌚' },
-    { id: 3, name: 'Laptop Stand', price: 49.99, image: '💻' },
-  ];
 
   useEffect(() => {
     if (user) {
       setFormData({
-        name: user.name || 'John Doe',
-        email: user.email || 'john@example.com',
-        phone: user.phone || '+1 (555) 123-4567',
-        address: user.address || '123 Main St, New York, NY 10001',
-        bio: user.bio || 'Digital enthusiast and tech lover. Always looking for the next innovation.',
+        name: user.name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        address: user.address || '',
+        bio: user.bio || '',
       });
     }
   }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    orderService.getMyOrders()
+      .then((data) => {
+        if (active) setOrders(data);
+      })
+      .catch((error) => {
+        console.error('Unable to load account orders:', error);
+        if (active) setMessage({ type: 'error', text: 'Order history could not be loaded.' });
+      })
+      .finally(() => {
+        if (active) setOrdersLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshAddresses = async () => {
+    const data = await addressService.getAddresses();
+    setAddresses(data);
+  };
+
+  useEffect(() => {
+    let active = true;
+    addressService.getAddresses()
+      .then((data) => {
+        if (active) setAddresses(data);
+      })
+      .catch((error) => {
+        console.error('Unable to load account addresses:', error);
+        if (active) setMessage({ type: 'error', text: 'Saved addresses could not be loaded.' });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -61,7 +93,10 @@ const ProfilePage = () => {
     setMessage({ type: '', text: '' });
 
     try {
-      await updateProfile(formData);
+      const result = await updateProfile(formData);
+      if (!result.success) {
+        throw new Error(result.message || 'Profile update failed');
+      }
       setMessage({
         type: 'success',
         text: '✅ Profile updated successfully!'
@@ -91,16 +126,16 @@ const ProfilePage = () => {
     { id: 'settings', label: 'Settings', icon: <Settings size={18} />, color: 'purple' },
   ];
 
-  // Stats data
+  const totalSpent = orders.reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
   const stats = [
-    { label: 'Total Orders', value: mockOrders.length, change: '+12%', icon: <ShoppingCart size={24} />, color: 'blue' },
-    { label: 'Total Spent', value: '$1,249.99', change: '+8%', icon: <CreditCard size={24} />, color: 'green' },
-    { label: 'Wishlist Items', value: mockWishlist.length, change: '+5', icon: <Heart size={24} />, color: 'pink' },
-    { label: 'Member Since', value: '2023', icon: <Calendar size={24} />, color: 'purple' },
+    { label: 'Total Orders', value: orders.length, icon: <ShoppingCart size={24} />, color: 'blue' },
+    { label: 'Total Spent', value: `$${totalSpent.toFixed(2)}`, icon: <CreditCard size={24} />, color: 'green' },
+    { label: 'Wishlist Items', value: savedItems.length, icon: <Heart size={24} />, color: 'pink' },
+    { label: 'Saved Addresses', value: addresses.length, icon: <MapPin size={24} />, color: 'purple' },
   ];
 
   const getStatusBadgeVariant = (status) => {
-    switch (status) {
+    switch (String(status).toLowerCase()) {
       case 'delivered':
         return 'success';
       case 'shipped':
@@ -209,17 +244,16 @@ const ProfilePage = () => {
                           name={formData.name}
                           className="border-4 border-white shadow-2xl"
                         />
-                        <button className="absolute bottom-2 right-2 p-3 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-all hover:scale-110 shadow-lg">
-                          <Camera size={20} />
-                        </button>
                       </div>
 
                       <div className="flex-1">
                         <div className="flex items-center gap-4 mb-3">
                           <h2 className="text-2xl font-bold text-gray-900">{formData.name}</h2>
-                          <Badge variant="success" className="flex items-center gap-2">
-                            <UserCheck size={14} /> Verified
-                          </Badge>
+                          {user?.is_verified && (
+                            <Badge variant="success" className="flex items-center gap-2">
+                              <UserCheck size={14} /> Verified
+                            </Badge>
+                          )}
                         </div>
                         <p className="text-gray-600 mb-4">{formData.email}</p>
                         <p className="text-gray-700 max-w-2xl">{formData.bio}</p>
@@ -285,22 +319,6 @@ const ProfilePage = () => {
                               icon={<Phone size={18} />}
                               className="hover:border-purple-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200"
                             />
-                            <div className="relative">
-                              <Input
-                                label="Password"
-                                type={showPassword ? 'text' : 'password'}
-                                placeholder="••••••••"
-                                icon={<Lock size={18} />}
-                                className="hover:border-green-400 focus:border-green-500 focus:ring-2 focus:ring-green-200"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-3 top-10 text-gray-500 hover:text-gray-700"
-                              >
-                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                              </button>
-                            </div>
                           </div>
                           <div className="md:col-span-2">
                             <Input
@@ -363,9 +381,7 @@ const ProfilePage = () => {
                             { label: 'Full Name', value: formData.name, icon: <User className="text-blue-500" /> },
                             { label: 'Email Address', value: formData.email, icon: <Mail className="text-green-500" /> },
                             { label: 'Phone Number', value: formData.phone, icon: <Phone className="text-purple-500" /> },
-                            { label: 'Member Since', value: 'Jan 2023', icon: <Calendar className="text-orange-500" /> },
-                            { label: 'Account Status', value: 'Active', icon: <CheckCircle className="text-green-500" /> },
-                            { label: 'Last Login', value: 'Today, 10:30 AM', icon: <ShieldCheck className="text-blue-500" /> },
+                            ...(user?.is_verified ? [{ label: 'Email Status', value: 'Verified', icon: <CheckCircle className="text-green-500" /> }] : []),
                           ].map((item) => (
                             <div
                               key={item.label}
@@ -384,17 +400,86 @@ const ProfilePage = () => {
                       </div>
                     )}
 
-                    {/* Address Card */}
+                    {/* Saved Addresses */}
                     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6">
                       <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                          <MapPin size={20} /> Primary Address
+                          <MapPin size={20} /> Saved Addresses
                         </h3>
-                        <Button variant="ghost" size="sm">
-                          <Edit2 size={16} />
-                        </Button>
+                        <Link to="/checkout" className="text-sm font-semibold text-blue-600 hover:underline">
+                          Add at checkout
+                        </Link>
                       </div>
-                      <p className="text-gray-700">{formData.address}</p>
+                      {addresses.length === 0 ? (
+                        <p className="text-gray-600">No saved addresses yet. You can save one during checkout.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {addresses.map((address) => (
+                            <div key={address.id} className="rounded-xl bg-white/80 p-4">
+                              <div className="flex items-start justify-between gap-4">
+                                <div>
+                                  <div className="flex items-center gap-2 font-semibold text-gray-900">
+                                    <span>{address.label}</span>
+                                    {address.is_default ? <Badge variant="success">Default</Badge> : null}
+                                  </div>
+                                  <p className="mt-1 text-sm text-gray-700">{address.full_name} · {address.phone}</p>
+                                  <p className="text-sm text-gray-600">
+                                    {[address.street_address, address.apartment, address.city, address.state, address.zip_code, address.country]
+                                      .filter(Boolean).join(', ')}
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 gap-2">
+                                  {!address.is_default && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={async () => {
+                                        try {
+                                          await addressService.updateAddress(address.id, {
+                                            label: address.label,
+                                            fullName: address.full_name,
+                                            phone: address.phone,
+                                            streetAddress: address.street_address,
+                                            apartment: address.apartment || '',
+                                            city: address.city,
+                                            state: address.state,
+                                            zipCode: address.zip_code,
+                                            country: address.country,
+                                            isDefault: true
+                                          });
+                                          await refreshAddresses();
+                                        } catch (error) {
+                                          console.error('Unable to set default address:', error);
+                                          setMessage({ type: 'error', text: 'Default address could not be updated.' });
+                                        }
+                                      }}
+                                    >
+                                      Make default
+                                    </Button>
+                                  )}
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        await addressService.deleteAddress(address.id);
+                                        await refreshAddresses();
+                                      } catch (error) {
+                                        console.error('Unable to delete saved address:', error);
+                                        setMessage({ type: 'error', text: 'Address could not be deleted.' });
+                                      }
+                                    }}
+                                  >
+                                    Delete
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -404,13 +489,14 @@ const ProfilePage = () => {
                   <div className="space-y-6">
                     <div className="flex justify-between items-center">
                       <h3 className="text-xl font-semibold text-gray-900">Order History</h3>
-                      <Button variant="outline" className="flex items-center gap-2">
-                        <Download size={16} /> Export
-                      </Button>
                     </div>
 
                     <div className="space-y-4">
-                      {mockOrders.map((order) => (
+                      {ordersLoading ? <LoadingSpinner /> : orders.length === 0 ? (
+                        <div className="rounded-xl bg-gray-50 p-8 text-center text-gray-600">
+                          No orders have been placed yet.
+                        </div>
+                      ) : orders.map((order) => (
                         <div
                           key={order.id}
                           className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
@@ -419,7 +505,7 @@ const ProfilePage = () => {
                             <div>
                               <div className="flex items-center gap-3 mb-2">
                                 <Package size={20} className="text-blue-500" />
-                                <span className="font-semibold text-gray-900">{order.id}</span>
+                                <span className="font-semibold text-gray-900">#ORD-{order.id}</span>
                                 <Badge
                                   variant={getStatusBadgeVariant(order.status)}
                                   className="capitalize"
@@ -428,7 +514,7 @@ const ProfilePage = () => {
                                 </Badge>
                               </div>
                               <p className="text-sm text-gray-600">
-                                {new Date(order.date).toLocaleDateString('en-US', {
+                                {new Date(order.created_at).toLocaleDateString('en-US', {
                                   weekday: 'long',
                                   year: 'numeric',
                                   month: 'long',
@@ -437,21 +523,13 @@ const ProfilePage = () => {
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="text-2xl font-bold text-gray-900">${order.total.toFixed(2)}</p>
-                              <p className="text-sm text-gray-600">{order.items} items</p>
+                              <p className="text-2xl font-bold text-gray-900">${Number(order.total_amount).toFixed(2)}</p>
+                              <p className="text-sm text-gray-600">{order.products?.reduce((count, item) => count + Number(item.quantity || 0), 0) || 0} items</p>
                             </div>
                           </div>
-                          <div className="flex gap-4 mt-6">
-                            <Button variant="outline" size="sm" className="flex-1">
-                              View Details
-                            </Button>
-                            <Button variant="outline" size="sm" className="flex-1">
-                              Track Order
-                            </Button>
-                            <Button size="sm" className="flex-1">
-                              Buy Again
-                            </Button>
-                          </div>
+                          <Link to="/orders" className="mt-5 inline-block text-sm font-semibold text-blue-600 hover:underline">
+                            View order details
+                          </Link>
                         </div>
                       ))}
                     </div>
@@ -462,61 +540,12 @@ const ProfilePage = () => {
                 {activeTab === 'security' && (
                   <div className="space-y-6">
                     <h3 className="text-xl font-semibold text-gray-900">Security Settings</h3>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {[
-                        {
-                          id: 1,
-                          title: 'Change Password',
-                          description: 'Update your password regularly',
-                          icon: <Lock className="text-blue-500" size={24} />,
-                          action: 'Change',
-                          color: 'blue'
-                        },
-                        {
-                          id: 2,
-                          title: 'Two-Factor Authentication',
-                          description: 'Add an extra layer of security',
-                          icon: <ShieldCheck className="text-green-500" size={24} />,
-                          action: 'Enable',
-                          color: 'green'
-                        },
-                        {
-                          id: 3,
-                          title: 'Login Activity',
-                          description: 'View recent login attempts',
-                          icon: <UserCheck className="text-purple-500" size={24} />,
-                          action: 'View',
-                          color: 'purple'
-                        },
-                        {
-                          id: 4,
-                          title: 'Connected Devices',
-                          description: 'Manage logged-in devices',
-                          icon: <Globe className="text-orange-500" size={24} />,
-                          action: 'Manage',
-                          color: 'orange'
-                        },
-                      ].map((item) => (
-                        <div
-                          key={item.id}
-                          className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all"
-                        >
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <div className={`p-3 rounded-lg bg-${item.color}-50 inline-block mb-4`}>
-                                {item.icon}
-                              </div>
-                              <h4 className="font-semibold text-gray-900 mb-2">{item.title}</h4>
-                              <p className="text-sm text-gray-600">{item.description}</p>
-                            </div>
-                            <Button variant="outline" size="sm">
-                              {item.action}
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <p className="text-gray-600">
+                      Two-factor authentication, login history, and device management are not available yet.
+                    </p>
+                    <Link to="/forgot-password" className="inline-block font-semibold text-blue-600 hover:underline">
+                      Request a password reset
+                    </Link>
                   </div>
                 )}
 
@@ -524,61 +553,9 @@ const ProfilePage = () => {
                 {activeTab === 'settings' && (
                   <div className="space-y-6">
                     <h3 className="text-xl font-semibold text-gray-900">Account Settings</h3>
-
-                    <div className="space-y-4">
-                      {[
-                        { id: 1, label: 'Email Notifications', value: true, icon: <BellIcon size={18} /> },
-                        { id: 2, label: 'SMS Notifications', value: false, icon: <MessageSquare size={18} /> },
-                        { id: 3, label: 'Marketing Emails', value: true, icon: <Mail size={18} /> },
-                        { id: 4, label: 'Security Alerts', value: true, icon: <Shield size={18} /> },
-                      ].map((setting) => (
-                        <div
-                          key={setting.id}
-                          className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-white transition-colors"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-lg bg-white">
-                              {setting.icon}
-                            </div>
-                            <div>
-                              <p className="font-medium text-gray-900">{setting.label}</p>
-                              <p className="text-sm text-gray-500">
-                                {setting.value ? 'Enabled' : 'Disabled'}
-                              </p>
-                            </div>
-                          </div>
-                          <label className="relative inline-flex items-center cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="sr-only peer"
-                              checked={setting.value}
-                              readOnly
-                            />
-                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-6 border-t border-gray-200">
-                      <h4 className="font-semibold text-gray-900 mb-4">Danger Zone</h4>
-                      <div className="flex flex-col sm:flex-row gap-4">
-                        <Button
-                          variant="outline"
-                          className="text-red-600 border-red-200 hover:bg-red-50"
-                        >
-                          <Trash2 size={18} className="mr-2" />
-                          Delete Account
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="text-amber-600 border-amber-200 hover:bg-amber-50"
-                        >
-                          <Download size={18} className="mr-2" />
-                          Export Data
-                        </Button>
-                      </div>
-                    </div>
+                    <p className="text-gray-600">
+                      Notification preferences and account export are not stored or supported yet.
+                    </p>
                   </div>
                 )}
               </div>
@@ -594,66 +571,56 @@ const ProfilePage = () => {
                   <Heart size={20} className="text-pink-500" />
                   Wishlist
                 </h3>
-                <Badge variant="pink">{mockWishlist.length} items</Badge>
+                <Badge variant="pink">{savedItems.length} items</Badge>
               </div>
 
               <div className="space-y-4">
-                {mockWishlist.map((item) => (
+                {savedItems.length === 0 ? (
+                  <p className="py-4 text-sm text-gray-600">Your wishlist is empty.</p>
+                ) : savedItems.map((item) => (
                   <div
                     key={item.id}
                     className="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 transition-colors group"
                   >
-                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-pink-100 to-rose-100 flex items-center justify-center text-2xl">
-                      {item.image}
+                    <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden">
+                      {item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <Package size={20} className="text-gray-400" />}
                     </div>
                     <div className="flex-1">
                       <p className="font-medium text-gray-900 group-hover:text-blue-600 transition-colors">
                         {item.name}
                       </p>
-                      <p className="text-sm text-gray-600">${item.price.toFixed(2)}</p>
+                      <p className="text-sm text-gray-600">${Number(item.price).toFixed(2)}</p>
                     </div>
-                    <Button size="sm" variant="ghost">
-                      <ShoppingCart size={16} />
-                    </Button>
                   </div>
                 ))}
               </div>
 
-              <Button variant="outline" className="w-full mt-6">
+              <Link to="/wishlist" className="mt-6 block w-full rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium hover:bg-gray-50">
                 View All Wishlist
-              </Button>
+              </Link>
             </div>
 
             {/* Recent Activity */}
             <div className="bg-white rounded-2xl shadow-xl p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-6">Recent Activity</h3>
 
-              <div className="space-y-4">
-                {[
-                  { id: 1, action: 'Order placed', detail: 'ORD-004', time: '2 hours ago', icon: <ShoppingCart size={16} />, color: 'green' },
-                  { id: 2, action: 'Profile updated', detail: 'Changed email', time: '1 day ago', icon: <User size={16} />, color: 'blue' },
-                  { id: 3, action: 'Password changed', detail: 'Security update', time: '2 days ago', icon: <Lock size={16} />, color: 'purple' },
-                  { id: 4, action: 'Review added', detail: '4 stars', time: '3 days ago', icon: <Star size={16} />, color: 'amber' },
-                ].map((activity) => (
-                  <div
-                    key={activity.id}
-                    className="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors"
-                  >
-                    <div className={`p-2 rounded-full bg-${activity.color}-100`}>
-                      <div className={`text-${activity.color}-500`}>
-                        {activity.icon}
+              {orders.slice(0, 4).length === 0 ? (
+                <p className="text-sm text-gray-600">No recent account activity.</p>
+              ) : (
+                <div className="space-y-3">
+                  {orders.slice(0, 4).map((order) => (
+                    <div key={order.id} className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3 last:border-0">
+                      <div>
+                        <p className="font-medium text-gray-900">Order #ORD-{order.id}</p>
+                        <p className="text-sm text-gray-600">{order.status}</p>
                       </div>
+                      <time className="text-xs text-gray-500">
+                        {new Date(order.created_at).toLocaleDateString()}
+                      </time>
                     </div>
-                    <div className="flex-1">
-                      <p className="font-medium text-gray-900">{activity.action}</p>
-                      <p className="text-sm text-gray-600">{activity.detail}</p>
-                    </div>
-                    <span className="text-xs text-gray-500 whitespace-nowrap">
-                      {activity.time}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Quick Stats */}
@@ -663,33 +630,23 @@ const ProfilePage = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span>Orders Completed</span>
-                  <span className="font-bold">24</span>
+                  <span className="font-bold">{orders.filter((order) => String(order.status).toLowerCase() === 'delivered').length}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Total Spent</span>
-                  <span className="font-bold">$1,249.99</span>
+                  <span className="font-bold">${totalSpent.toFixed(2)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>Average Rating</span>
-                  <span className="font-bold flex items-center gap-1">
-                    4.8 <Star size={16} fill="currentColor" />
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Support Tickets</span>
-                  <span className="font-bold">2</span>
+                  <span>Wishlist Items</span>
+                  <span className="font-bold">{savedItems.length}</span>
                 </div>
               </div>
 
               <div className="mt-8 pt-6 border-t border-white/20">
                 <div className="flex items-center gap-2">
                   <Award size={20} />
-                  <span className="text-sm">Gold Member • Level 3</span>
+                  <span className="text-sm">Account role: {user?.role || 'user'}</span>
                 </div>
-                <div className="mt-3 w-full bg-white/20 rounded-full h-2">
-                  <div className="bg-yellow-300 h-2 rounded-full w-3/4"></div>
-                </div>
-                <p className="text-xs mt-2 text-white/90">75% to Platinum Level</p>
               </div>
             </div>
 
@@ -719,7 +676,7 @@ const ProfilePage = () => {
                           } else {
                             setMessage({ type: 'error', text: result.message });
                           }
-                        } catch (err) {
+                        } catch {
                           setMessage({ type: 'error', text: 'Failed to upgrade account' });
                         } finally {
                           setLoading(false);
@@ -739,22 +696,10 @@ const ProfilePage = () => {
             <div className="bg-white rounded-2xl shadow-xl p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline" className="flex flex-col items-center justify-center p-4 h-auto">
-                  <CreditCard size={20} className="mb-2 text-blue-500" />
-                  <span className="text-sm">Payment</span>
-                </Button>
-                <Button variant="outline" className="flex flex-col items-center justify-center p-4 h-auto">
-                  <Shield size={20} className="mb-2 text-green-500" />
-                  <span className="text-sm">Security</span>
-                </Button>
-                <Button variant="outline" className="flex flex-col items-center justify-center p-4 h-auto">
-                  <Bell size={20} className="mb-2 text-purple-500" />
-                  <span className="text-sm">Alerts</span>
-                </Button>
-                <Button variant="outline" className="flex flex-col items-center justify-center p-4 h-auto">
-                  <HelpCircle size={20} className="mb-2 text-orange-500" />
-                  <span className="text-sm">Help</span>
-                </Button>
+                <Link to="/orders" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Orders</Link>
+                <Link to="/wishlist" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Wishlist</Link>
+                <Link to="/help" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Help</Link>
+                <Link to="/settings" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Settings</Link>
               </div>
             </div>
           </div>

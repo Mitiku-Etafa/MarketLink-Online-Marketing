@@ -1,14 +1,49 @@
 // src/pages/FAQPage.jsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import contentService from '../services/contentService';
 
 const ITEMS_PER_PAGE = 5;
 
 const FAQPage = () => {
+  const [allFAQs, setAllFAQs] = useState([]);
+  const [tips, setTips] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [openItems, setOpenItems] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      contentService.getPublishedContent('faq'),
+      contentService.getPublishedContent('help_tip')
+    ])
+      .then(([items, publishedTips]) => {
+        if (active) {
+          setAllFAQs(items.map(item => ({
+            id: item.id,
+            category: item.category,
+            question: item.title,
+            answer: item.body
+          })));
+          setTips(publishedTips);
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load FAQs:', error);
+        if (active) setLoadError('Unable to load FAQs. Please try again later.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleFAQ = (id) => {
     setOpenItems(prev =>
@@ -17,49 +52,6 @@ const FAQPage = () => {
         : [...prev, id]
     );
   };
-
-  // All FAQ Items
-  const allFAQs = [
-    // Account FAQs
-    { id: 1, category: 'account', question: 'How do I create an account?', 
-      answer: 'Click the "Sign Up" button in the top right corner of any page. You can sign up using your email address or connect with Google or Facebook. After providing your details, you will receive a verification email to activate your account.' },
-    { id: 2, category: 'account', question: 'Is registration free?', 
-      answer: 'Yes, creating an account on our marketplace is completely free for both buyers and sellers. There are no hidden fees or monthly charges for basic account features.' },
-    { id: 3, category: 'account', question: 'How do I reset my password?', 
-      answer: 'Click "Forgot Password" on the login page, enter your registered email address, and follow the instructions sent to your inbox. The password reset link is valid for 24 hours.' },
-    
-    // Buying FAQs
-    { id: 4, category: 'buying', question: 'How do I place an order?', 
-      answer: 'Browse products, click "Add to Cart" for desired items, then proceed to checkout. Enter your shipping address, select payment method, and confirm your order. You will receive an order confirmation email.' },
-    { id: 5, category: 'buying', question: 'Can I modify or cancel my order?', 
-      answer: 'You can modify or cancel your order within 1 hour of placing it from your Orders page. After 1 hour, please contact the seller directly to request changes.' },
-    
-    // Selling FAQs
-    { id: 6, category: 'selling', question: 'How do I start selling?', 
-      answer: 'Go to your dashboard and click "Become a Seller". Complete your seller profile, verify your identity, and you can start listing products immediately. We recommend reading our seller guidelines first.' },
-    { id: 7, category: 'selling', question: 'What are the seller fees?', 
-      answer: 'We charge a 5% commission on each successful sale. There are no listing fees, monthly subscription fees, or hidden charges. Payment processing fees are separate and vary by payment method.' },
-    { id: 8, category: 'selling', question: 'How do I list a product?', 
-      answer: 'Go to your seller dashboard, click "Add Product", fill in the product details (title, description, price, category), upload high-quality images, set shipping options, and publish your listing.' },
-    
-    // Payment FAQs
-    { id: 9, category: 'payments', question: 'What payment methods are accepted?', 
-      answer: 'We accept credit/debit cards (Visa, MasterCard, American Express), PayPal, Apple Pay, Google Pay, and bank transfers. Available payment methods may vary by region.' },
-    { id: 10, category: 'payments', question: 'Is my payment information secure?', 
-      answer: 'Yes, we use industry-standard SSL encryption and never store your full payment details on our servers. All transactions are processed through PCI-compliant payment gateways.' },
-    
-    // Shipping FAQs
-    { id: 11, category: 'shipping', question: 'How long does shipping take?', 
-      answer: 'Shipping times vary by seller location and shipping method. Domestic orders typically arrive in 3-7 business days. International shipping can take 7-21 business days. Exact delivery estimates are shown at checkout.' },
-    { id: 12, category: 'shipping', question: 'How do I track my order?', 
-      answer: 'Once your order ships, you will receive a tracking number via email. You can also view tracking information in your Orders section. Click on the order details to see real-time updates.' },
-    
-    // Returns FAQs
-    { id: 13, category: 'returns', question: 'What is your return policy?', 
-      answer: 'We offer a 30-day return policy for most items. Items must be in original condition with all tags attached. Some categories (like personalized items) may have different return policies.' },
-    { id: 14, category: 'returns', question: 'How do I return an item?', 
-      answer: 'Go to your Orders page, select the item you want to return, choose a reason, and print the return label. Pack the item securely, attach the label, and drop it off at the designated carrier location.' },
-  ];
 
   const categories = [
     { id: 'all', name: 'All Questions' },
@@ -90,13 +82,12 @@ const FAQPage = () => {
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedFAQs = filteredFAQs.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-  const popularQuestions = [
-    { id: 1, question: 'How do I create an account?', category: 'account', faqId: 1 },
-    { id: 2, question: 'How long does shipping take?', category: 'shipping', faqId: 11 },
-    { id: 3, question: 'What are the seller fees?', category: 'selling', faqId: 7 },
-    { id: 4, question: 'What is your return policy?', category: 'returns', faqId: 13 },
-    { id: 5, question: 'Is my payment information secure?', category: 'payments', faqId: 10 },
-  ];
+  const popularQuestions = allFAQs.slice(0, 5).map((faq) => ({
+    id: faq.id,
+    question: faq.question,
+    category: faq.category,
+    faqId: faq.id
+  }));
 
   const handleCategoryChange = (categoryId) => {
     setActiveCategory(categoryId);
@@ -208,7 +199,7 @@ const FAQPage = () => {
 
               {/* Popular Questions */}
               <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border border-indigo-100 p-6">
-                <h3 className="text-lg font-bold text-gray-800 mb-4">Popular Questions</h3>
+                <h3 className="text-lg font-bold text-gray-800 mb-4">Questions to Explore</h3>
                 <div className="space-y-3">
                   {popularQuestions.map((item) => (
                     <button
@@ -257,19 +248,31 @@ const FAQPage = () => {
                   </p>
                 </div>
                 <div className="flex items-center space-x-4">
-                  <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
                     Print FAQ
                   </button>
-                  <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                  <Link to="/help" className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
                     Ask New Question
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>
 
             {/* FAQ List */}
             <div className="space-y-4">
-              {filteredFAQs.length > 0 ? (
+              {loading ? (
+                <p className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-600" role="status">
+                  Loading FAQs...
+                </p>
+              ) : loadError ? (
+                <p className="bg-white rounded-xl border border-red-200 p-8 text-center text-red-700" role="alert">
+                  {loadError}
+                </p>
+              ) : filteredFAQs.length > 0 ? (
                 paginatedFAQs.map((faq) => (
                   <div
                     key={faq.id}
@@ -308,20 +311,6 @@ const FAQPage = () => {
                       <div className="px-6 pb-6 border-t border-gray-100 pt-4">
                         <div className="prose max-w-none">
                           <p className="text-gray-600">{faq.answer}</p>
-                          <div className="flex items-center space-x-4 mt-6 pt-4 border-t border-gray-100">
-                            <span className="text-sm text-gray-500">Was this helpful?</span>
-                            <button className="flex items-center space-x-1 text-sm text-gray-600 hover:text-green-600">
-                              <span>👍</span>
-                              <span>Yes</span>
-                            </button>
-                            <button className="flex items-center space-x-1 text-sm text-gray-600 hover:text-red-600">
-                              <span>👎</span>
-                              <span>No</span>
-                            </button>
-                            <button className="text-sm text-indigo-600 hover:text-indigo-800 ml-auto">
-                              Report issue
-                            </button>
-                          </div>
                         </div>
                       </div>
                     )}
@@ -331,10 +320,12 @@ const FAQPage = () => {
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center">
                   <div className="text-5xl mb-6">🔍</div>
                   <h3 className="text-xl font-bold text-gray-800 mb-2">
-                    No questions found
+                    {allFAQs.length === 0 ? 'No FAQs are currently published.' : 'No questions found'}
                   </h3>
                   <p className="text-gray-600 mb-6">
-                    Try selecting a different category or searching for specific terms.
+                    {allFAQs.length === 0
+                      ? 'Please check back later for approved answers.'
+                      : 'Try selecting a different category or searching for specific terms.'}
                   </p>
                   <button
                     type="button"
@@ -413,44 +404,28 @@ const FAQPage = () => {
                     Still need help?
                   </h3>
                   <p className="text-gray-600">
-                    Our support team is available 24/7 to assist you with any questions.
+                    Send a support request using the contact form.
                   </p>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <button className="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors">
-                    Live Chat
-                  </button>
-                  <button className="px-6 py-3 border border-indigo-600 text-indigo-600 font-medium rounded-lg hover:bg-indigo-50 transition-colors">
-                    Email Support
-                  </button>
-                </div>
+                <Link
+                  to="/help"
+                  className="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors"
+                >
+                  Contact Support
+                </Link>
               </div>
             </div>
 
-            {/* FAQ Tips */}
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <div className="text-3xl mb-4">💡</div>
-                <h4 className="font-bold text-gray-800 mb-2">Tips for Buyers</h4>
-                <p className="text-gray-600 text-sm">
-                  Read product descriptions carefully, check seller ratings, and review return policies before purchasing.
-                </p>
+            {tips.length > 0 && (
+              <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                {tips.map(tip => (
+                  <div key={tip.id} className="bg-white rounded-xl border border-gray-200 p-6">
+                    <h4 className="font-bold text-gray-800 mb-2">{tip.title}</h4>
+                    <p className="text-gray-600 text-sm">{tip.body}</p>
+                  </div>
+                ))}
               </div>
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <div className="text-3xl mb-4">📝</div>
-                <h4 className="font-bold text-gray-800 mb-2">Tips for Sellers</h4>
-                <p className="text-gray-600 text-sm">
-                  Use high-quality images, write detailed descriptions, and respond promptly to buyer inquiries.
-                </p>
-              </div>
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <div className="text-3xl mb-4">🔒</div>
-                <h4 className="font-bold text-gray-800 mb-2">Security Tips</h4>
-                <p className="text-gray-600 text-sm">
-                  Never share passwords, enable two-factor authentication, and report suspicious activity immediately.
-                </p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

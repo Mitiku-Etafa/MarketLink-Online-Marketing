@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Star,
@@ -13,71 +13,41 @@ import {
 import { useCart } from '../../context/useCart';
 import { useAuth } from '../../context/useAuth';
 import toast from 'react-hot-toast';
+import LoadingSpinner from '../common/LoadingSpinner';
+import productService from '../../services/productService';
 
 const FeaturedProducts = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [favorites, setFavorites] = useState({});
   const [addingToCart, setAddingToCart] = useState({});
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const products = [
-    {
-      id: 1,
-      name: "Premium Wireless Headphones",
-      description: "Noise-cancelling over-ear headphones with 30-hour battery life.",
-      price: 199.99,
-      rating: 4.8,
-      reviewCount: 128,
-      image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800",
-      category: "Electronics",
-      tags: ["Best Seller", "Wireless", "Audio"],
-      inStock: true,
-      stock: 15
-    },
-    {
-      id: 2,
-      name: "Smart Watch Series X",
-      description: "A versatile smartwatch for health, fitness, and everyday notifications.",
-      price: 299.50,
-      rating: 4.6,
-      reviewCount: 89,
-      image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800",
-      category: "Electronics",
-      tags: ["Fitness", "Smartwatch", "Health"],
-      inStock: true,
-      stock: 8
-    },
-    {
-      id: 3,
-      name: "Organic Cotton T-Shirt",
-      description: "Soft and breathable everyday cotton T-shirt.",
-      price: 29.99,
-      rating: 4.2,
-      reviewCount: 415,
-      image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800",
-      category: "Fashion",
-      tags: ["Everyday", "Cotton", "Fashion"],
-      inStock: true,
-      stock: 50
-    },
-    {
-      id: 4,
-      name: "Minimalist Wall Clock",
-      description: "Modern quiet wall clock for home or office.",
-      price: 45.00,
-      rating: 4.9,
-      reviewCount: 512,
-      image: "https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?w=800",
-      category: "Home & Garden",
-      tags: ["Minimalist", "Home", "Decor"],
-      inStock: true,
-      stock: 5
-    }
-  ];
+  useEffect(() => {
+    let active = true;
+
+    productService.getProducts({ sortBy: 'newest', limit: 4 })
+      .then(data => {
+        if (active) setProducts(data);
+      })
+      .catch(fetchError => {
+        console.error('Failed to load featured products:', fetchError);
+        if (active) setError('Could not load featured products.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev === products.length - 1 ? 0 : prev + 1));
@@ -148,7 +118,7 @@ const FeaturedProducts = () => {
 
   // Helper function to get button text and styling
   const getButtonState = (product) => {
-    if (!product.inStock) {
+    if (Number(product.stock) <= 0) {
       return {
         text: 'Out of Stock',
         bgColor: 'bg-gray-300',
@@ -174,6 +144,18 @@ const FeaturedProducts = () => {
     };
   };
 
+  if (loading) {
+    return <div className="flex justify-center py-12"><LoadingSpinner /></div>;
+  }
+
+  if (error) {
+    return <p className="py-12 text-center text-red-600" role="alert">{error}</p>;
+  }
+
+  if (products.length === 0) {
+    return <p className="py-12 text-center text-gray-600">No products are available yet.</p>;
+  }
+
   return (
     <section className="py-12 md:py-16 bg-gradient-to-b from-white to-gray-50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -181,13 +163,13 @@ const FeaturedProducts = () => {
         <div className="text-center mb-8 md:mb-12">
           <div className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50 rounded-full mb-3 md:mb-4">
             <TrendingUp className="text-purple-600 mr-2" size={20} />
-            <span className="text-purple-600 font-semibold text-sm md:text-base">Trending Now</span>
+            <span className="text-purple-600 font-semibold text-sm md:text-base">From Our Catalog</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-3 md:mb-4">
             Featured Products
           </h2>
           <p className="text-gray-600 text-sm md:text-base max-w-2xl mx-auto px-4">
-            Discover our most popular and highly-rated products. Quality you can trust at unbeatable prices.
+            Browse products currently available in our catalog.
           </p>
         </div>
 
@@ -220,21 +202,6 @@ const FeaturedProducts = () => {
                     className="w-full h-48 sm:h-56 md:h-64 object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
-
-                  {/* Tags */}
-                  <div className="absolute top-3 sm:top-4 left-3 sm:left-4 flex flex-col gap-1 sm:gap-2">
-                    {product.tags.map((tag) => (
-                      <span
-                        key={`${product.id}-${tag}`}
-                        className={`px-2 sm:px-3 py-1 text-xs font-semibold rounded-full ${tag === product.tags[0]
-                          ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                          : 'bg-white text-gray-700'
-                          }`}
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
 
                   {/* Favorite Button */}
                   <button
@@ -273,7 +240,7 @@ const FeaturedProducts = () => {
                   )}
 
                   {/* Stock Status */}
-                  {!product.inStock && (
+                  {Number(product.stock) <= 0 && (
                     <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10">
                       <span className="text-white font-bold text-lg bg-red-600 px-4 py-2 rounded-lg">
                         Out of Stock
@@ -286,12 +253,12 @@ const FeaturedProducts = () => {
                 <div className="p-4 sm:p-6 flex-grow">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs sm:text-sm text-gray-500">{product.category}</span>
-                    <div className="flex items-center">
-                      <Star size={14} className="text-yellow-400 fill-yellow-400" />
-                      <span className="ml-1 text-xs sm:text-sm font-semibold">{product.rating}</span>
-                      <span className="mx-1 text-gray-300">•</span>
-                      <span className="text-xs sm:text-sm text-gray-500">{product.reviewCount}</span>
-                    </div>
+                    {product.rating != null && Number.isFinite(Number(product.rating)) && (
+                      <div className="flex items-center">
+                        <Star size={14} className="text-yellow-400 fill-yellow-400" />
+                        <span className="ml-1 text-xs sm:text-sm font-semibold">{product.rating}</span>
+                      </div>
+                    )}
                   </div>
 
                   <h3
@@ -325,15 +292,15 @@ const FeaturedProducts = () => {
                         e.stopPropagation();
                         handleAddToCart(product);
                       }}
-                      disabled={!product.inStock || addingToCart[product.id]}
-                      className={`w-full flex items-center justify-center px-4 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 shadow-lg hover:opacity-90 hover:shadow-xl ${buttonState.bgColor} ${buttonState.textColor} ${!product.inStock || addingToCart[product.id] ? 'cursor-not-allowed' : ''}`}
+                      disabled={Number(product.stock) <= 0 || addingToCart[product.id]}
+                      className={`w-full flex items-center justify-center px-4 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 shadow-lg hover:opacity-90 hover:shadow-xl ${buttonState.bgColor} ${buttonState.textColor} ${Number(product.stock) <= 0 || addingToCart[product.id] ? 'cursor-not-allowed' : ''}`}
                     >
                       {buttonState.icon}
                       <span>{buttonState.text}</span>
                     </button>
 
                     {/* Stock Info */}
-                    {product.inStock && product.stock < 20 && (
+                    {Number(product.stock) > 0 && Number(product.stock) < 20 && (
                       <div className="mt-3">
                         <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
                           <span>Only {product.stock} left in stock</span>
@@ -399,7 +366,7 @@ const FeaturedProducts = () => {
             <ChevronRight className="ml-2" size={16} />
           </Link>
           <p className="mt-3 sm:mt-4 text-gray-600 text-sm sm:text-base">
-            Over 1000+ products waiting for you
+            Browse all products in our current catalog.
           </p>
         </div>
       </div>
@@ -430,12 +397,12 @@ const FeaturedProducts = () => {
                 <div>
                   <h4 className="text-xl font-bold text-gray-900 mb-2">{quickViewProduct.name}</h4>
                   <p className="text-gray-600 mb-4">{quickViewProduct.description}</p>
-                  <div className="flex items-center mb-4">
-                    <Star size={20} className="text-yellow-400 fill-yellow-400" />
-                    <span className="ml-2 font-semibold">{quickViewProduct.rating}</span>
-                    <span className="mx-2 text-gray-300">•</span>
-                    <span className="text-gray-500">{quickViewProduct.reviewCount} reviews</span>
-                  </div>
+                  {quickViewProduct.rating != null && Number.isFinite(Number(quickViewProduct.rating)) && (
+                    <div className="flex items-center mb-4">
+                      <Star size={20} className="text-yellow-400 fill-yellow-400" />
+                      <span className="ml-2 font-semibold">{quickViewProduct.rating}</span>
+                    </div>
+                  )}
                   <div className="mb-6">
                     <span className="text-3xl font-bold text-gray-900">${Number(quickViewProduct.price).toFixed(2)}</span>
                     {quickViewProduct.originalPrice > quickViewProduct.price && (

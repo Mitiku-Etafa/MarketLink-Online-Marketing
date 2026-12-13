@@ -4,36 +4,35 @@ import ProductFilters from './ProductFilters';
 import Pagination from '../ui/Pagination';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { useCart } from '../../context/CartContext';
+import productService from '../../services/productService';
 
 const ProductsPage = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState({});
+  const [error, setError] = useState(null);
   const { addToCart } = useCart();
   const productsPerPage = 12;
 
-  // Define fetchProducts with useCallback
   const fetchProducts = useCallback(async () => {
     setLoading(true);
-    // API call would go here
-    setTimeout(() => {
-      const mockProducts = Array.from({ length: 36 }, (_, i) => ({
-        id: i + 1,
-        name: `Product ${i + 1}`,
-        price: Math.random() * 100 + 10,
-        category: ['Electronics', 'Fashion', 'Home'][i % 3],
-        rating: Math.random() * 2 + 3,
-      }));
-      setProducts(mockProducts);
-      setLoading(false);
-    }, 1000);
-  }, []);
+    setError(null);
 
-  // Call fetchProducts on mount and when filters change
+    try {
+      const data = await productService.getProducts(filters);
+      setProducts(data);
+    } catch (fetchError) {
+      console.error('Failed to load products:', fetchError);
+      setError('Could not load products. Please try again later.');
+    } finally {
+      setLoading(false);
+    }
+  }, [filters]);
+
   React.useEffect(() => {
     fetchProducts();
-  }, [filters, fetchProducts]);
+  }, [fetchProducts]);
 
   const handleAddToCart = (product) => {
     addToCart(product);
@@ -46,6 +45,17 @@ const ProductsPage = () => {
 
   if (loading) {
     return <LoadingSpinner />;
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center" role="alert">
+        <p className="mb-4 text-red-600">{error}</p>
+        <button type="button" onClick={fetchProducts} className="text-blue-600 hover:underline">
+          Retry
+        </button>
+      </div>
+    );
   }
 
   return (

@@ -5,11 +5,18 @@ import CartItem from '../components/cart/CartItem';
 import CartSummary from '../components/cart/CartSummary';
 import { toast } from 'react-hot-toast';
 import orderService from '../services/orderService';
+import addressService from '../services/addressService';
+import { useAuth } from '../context/useAuth';
 import { CheckCircle, ArrowLeft, ShoppingBag, Truck, CreditCard, ShieldCheck } from 'lucide-react';
 
 const CheckoutPage = () => {
   const { cartItems, updateQuantity, removeFromCart, clearCart, getCartTotal } = useCart();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [saveAddress, setSaveAddress] = useState(false);
+  const [addressesLoading, setAddressesLoading] = useState(false);
 
   // Redirect if cart is empty
   React.useEffect(() => {
@@ -30,7 +37,7 @@ const CheckoutPage = () => {
     city: '',
     state: '',
     zipCode: '',
-    country: 'US',
+    country: '',
     shippingMethod: 'standard',
     paymentMethod: 'card',
     cardNumber: '',
@@ -46,6 +53,56 @@ const CheckoutPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [formErrors, setFormErrors] = useState({});
+
+  React.useEffect(() => {
+    if (!user) return;
+    const [firstName = '', ...lastNameParts] = (user.name || '').split(' ');
+    setFormData((current) => ({
+      ...current,
+      firstName: current.firstName || firstName,
+      lastName: current.lastName || lastNameParts.join(' '),
+      email: current.email || user.email || ''
+    }));
+  }, [user]);
+
+  React.useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setAddressesLoading(true);
+    addressService.getAddresses()
+      .then((addresses) => {
+        if (!active) return;
+        setSavedAddresses(addresses);
+        const defaultAddress = addresses.find((address) => address.is_default);
+        if (defaultAddress) {
+          setSelectedAddressId(String(defaultAddress.id));
+          const [firstName = '', ...lastNameParts] = defaultAddress.full_name.split(' ');
+          setFormData((current) => ({
+            ...current,
+            firstName,
+            lastName: lastNameParts.join(' '),
+            phone: defaultAddress.phone || '',
+            address: defaultAddress.street_address || '',
+            apartment: defaultAddress.apartment || '',
+            city: defaultAddress.city || '',
+            state: defaultAddress.state || '',
+            zipCode: defaultAddress.zip_code || '',
+            country: defaultAddress.country || ''
+          }));
+        }
+      })
+      .catch((error) => {
+        console.error('Unable to load saved addresses:', error);
+        if (active) toast.error('Saved addresses could not be loaded.');
+      })
+      .finally(() => {
+        if (active) setAddressesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Shipping methods
   const shippingMethods = [
@@ -68,10 +125,36 @@ const CheckoutPage = () => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    if (['firstName', 'lastName', 'phone', 'address', 'apartment', 'city', 'state', 'zipCode', 'country'].includes(name)) {
+      setSelectedAddressId('');
+    }
 
     if (formErrors[name]) {
       setFormErrors(prev => ({ ...prev, [name]: '' }));
     }
+  };
+
+  const handleSavedAddressChange = (e) => {
+    const addressId = e.target.value;
+    setSelectedAddressId(addressId);
+    if (!addressId) return;
+
+    const address = savedAddresses.find((item) => String(item.id) === addressId);
+    if (!address) return;
+    const [firstName = '', ...lastNameParts] = address.full_name.split(' ');
+    setFormData((current) => ({
+      ...current,
+      firstName,
+      lastName: lastNameParts.join(' '),
+      phone: address.phone || '',
+      address: address.street_address || '',
+      apartment: address.apartment || '',
+      city: address.city || '',
+      state: address.state || '',
+      zipCode: address.zip_code || '',
+      country: address.country || ''
+    }));
+    setSaveAddress(false);
   };
 
   // Cart item handlers
@@ -95,6 +178,7 @@ const CheckoutPage = () => {
     if (!formData.city.trim()) errors.city = 'City is required';
     if (!formData.state.trim()) errors.state = 'State is required';
     if (!formData.zipCode.trim()) errors.zipCode = 'ZIP code is required';
+    if (!formData.country.trim()) errors.country = 'Country is required';
 
     return errors;
   };
@@ -179,7 +263,7 @@ const CheckoutPage = () => {
           quantity: item.quantity || 1,
           price: item.price
         })),
-        shippingAddress: formData.address,
+        shippingAddress: [formData.address, formData.apartment].filter(Boolean).join(', '),
         city: formData.city,
         state: formData.state,
         zipCode: formData.zipCode,
@@ -192,6 +276,24 @@ const CheckoutPage = () => {
       await orderService.createOrder(orderData);
 
       toast.success('Order placed successfully!');
+      if (user && saveAddress && !selectedAddressId) {
+        try {
+          await addressService.createAddress({
+            label: 'Home',
+            fullName: `${formData.firstName} ${formData.lastName}`.trim(),
+            phone: formData.phone,
+            streetAddress: formData.address,
+            apartment: formData.apartment,
+            city: formData.city,
+            state: formData.state,
+            zipCode: formData.zipCode,
+            country: formData.country
+          });
+        } catch (addressError) {
+          console.error('Order placed, but the address could not be saved:', addressError);
+          toast.error('Order placed, but this address could not be saved.');
+        }
+      }
       clearCart();
       setIsSuccess(true);
     } catch (error) {
@@ -267,6 +369,28 @@ const CheckoutPage = () => {
         <span className="text-sm text-gray-500">All fields marked with * are required</span>
       </div>
 
+      {user && (
+        <div className="mb-6">
+          <label htmlFor="saved-address" className="block text-sm font-medium text-gray-700 mb-1.5">
+            Use a saved address
+          </label>
+          <select
+            id="saved-address"
+            value={selectedAddressId}
+            onChange={handleSavedAddressChange}
+            disabled={addressesLoading}
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">{addressesLoading ? 'Loading addresses…' : 'Enter a new address'}</option>
+            {savedAddresses.map((address) => (
+              <option key={address.id} value={address.id}>
+                {address.label}: {address.street_address}, {address.city}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -325,38 +449,17 @@ const CheckoutPage = () => {
 
       <div className="mt-4">
         <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Phone Number <span className="text-red-500">*</span>
+          Address <span className="text-red-500">*</span>
         </label>
-        <input
-          type="tel"
-          name="phone"
-          value={formData.phone}
-          onChange={handleInputChange}
-          required
-          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ${formErrors.phone ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
-          placeholder="(123) 456-7890"
-        />
-        {formErrors.phone && (
-          <p className="mt-1 text-sm text-red-600">{formErrors.phone}</p>
-        )}
+        <input type="text" name="address" value={formData.address} onChange={handleInputChange} required className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ${formErrors.address ? 'border-red-500 bg-red-50' : 'border-gray-300'}`} placeholder="123 Main St" />
+        {formErrors.address && <p className="mt-1 text-sm text-red-600">{formErrors.address}</p>}
       </div>
 
       <div className="mt-4">
         <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Address <span className="text-red-500">*</span>
+          Apartment, suite, etc. (optional)
         </label>
-        <input
-          type="text"
-          name="address"
-          value={formData.address}
-          onChange={handleInputChange}
-          required
-          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ${formErrors.address ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
-          placeholder="123 Main St"
-        />
-        {formErrors.address && (
-          <p className="mt-1 text-sm text-red-600">{formErrors.address}</p>
-        )}
+        <input type="text" name="apartment" value={formData.apartment} onChange={handleInputChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mt-4">
@@ -414,6 +517,45 @@ const CheckoutPage = () => {
           )}
         </div>
       </div>
+
+      <div className="mt-4">
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+          Country <span className="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          name="country"
+          value={formData.country}
+          onChange={handleInputChange}
+          required
+          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 ${formErrors.country ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+          placeholder="Country"
+        />
+        {formErrors.country && <p className="mt-1 text-sm text-red-600">{formErrors.country}</p>}
+      </div>
+
+      <div className="mt-4">
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+          Phone Number <span className="text-red-500">*</span>
+        </label>
+        <input
+          type="tel"
+          name="phone"
+          value={formData.phone}
+          onChange={handleInputChange}
+          required
+          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ${formErrors.phone ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+          placeholder="(123) 456-7890"
+        />
+        {formErrors.phone && <p className="mt-1 text-sm text-red-600">{formErrors.phone}</p>}
+      </div>
+
+      {user && !selectedAddressId && (
+        <label className="mt-6 flex items-center gap-3 text-sm text-gray-700">
+          <input type="checkbox" checked={saveAddress} onChange={(event) => setSaveAddress(event.target.checked)} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+          Save this address to my account
+        </label>
+      )}
     </div>
   );
 

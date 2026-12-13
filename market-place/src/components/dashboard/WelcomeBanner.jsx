@@ -1,5 +1,5 @@
 ﻿import React from 'react';
-import { Download, Filter, Calendar, TrendingUp } from 'lucide-react';
+import { Download, Filter, Calendar } from 'lucide-react';
 
 const WelcomeBanner = ({ 
   userName = 'User', 
@@ -35,10 +35,6 @@ const WelcomeBanner = ({
             <span className="text-sm text-gray-700">
               {currentDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-2 bg-green-50 rounded-lg">
-            <TrendingUp size={16} className="text-green-600" />
-            <span className="text-sm text-green-700">Growth: +12%</span>
           </div>
         </div>
       </div>
