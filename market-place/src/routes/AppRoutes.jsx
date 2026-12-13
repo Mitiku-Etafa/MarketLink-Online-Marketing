@@ -61,6 +61,8 @@ import CookiesPage from '../pages/CookiesPage';
 import PaymentMethodsPage from '../pages/PaymentMethodsPage';
 import UnauthorizedPage from '../pages/UnauthorizedPage';
 import PriceMatchPage from '../pages/PriceMatchPage';
+import BrandsPage from '../pages/BrandsPage';
+import ProductAnalyticsPage from '../pages/ProductAnalyticsPage';
 
 const AppRoutes = () => {
   const { loading } = useAuth();
@@ -82,10 +84,11 @@ const AppRoutes = () => {
           {/* Public Routes */}
           <Route path="/" element={<HomePage />} />
           <Route path="/products" element={<ProductsPage />} />
-          <Route path="/product/:id" element={<ProductDetailPage />} />
+          <Route path="/product/:productId" element={<ProductDetailPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/category/:categoryId" element={<CategoryPage />} />
           <Route path="/store/:sellerId" element={<SellerStorePage />} />
+          <Route path="/brands" element={<BrandsPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/deals" element={<DealsPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -96,6 +99,7 @@ const AppRoutes = () => {
 
           {/* SELLER REGISTER MUST COME BEFORE SELLER WILDCARD */}
           <Route path="/seller/register" element={<SellerRegisterPage />} />
+          <Route path="/sell" element={<SellerRegisterPage />} />
 
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
@@ -173,6 +177,21 @@ const AppRoutes = () => {
           </ProtectedRoute>
         } />
 
+        <Route path="/analytics/products" element={
+          <ProtectedRoute requiredRole="buyer">
+            <DashboardLayout>
+              <ProductAnalyticsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        } />
+        <Route path="/analytics/products/:productId" element={
+          <ProtectedRoute requiredRole="buyer">
+            <DashboardLayout>
+              <ProductAnalyticsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        } />
+
         {/* ADMIN - Uses different layout */}
         <Route path="/admin/*" element={
           <ProtectedRoute requiredRole="admin">
@@ -183,6 +202,8 @@ const AppRoutes = () => {
                 <Route path="/products" element={<AdminPage />} />
                 <Route path="/transactions" element={<AdminPage />} />
                 <Route path="/reports" element={<AdminPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/categories" element={<AdminPage />} />
                 <Route path="/settings" element={<AdminPage />} />
                 <Route path="*" element={<Navigate to="/admin" replace />} />
               </Routes>
@@ -198,6 +219,7 @@ const AppRoutes = () => {
               <Routes>
                 <Route path="/" element={<SellerDashboardPage />} />
                 <Route path="/dashboard" element={<SellerDashboardPage />} />
+                <Route path="/add-product" element={<SellerProducts />} />
                 <Route path="/products" element={<SellerProducts />} />
                 <Route path="/orders" element={<SellerOrders />} />
                 <Route path="/categories" element={<SellerCategories />} />

@@ -235,7 +235,7 @@ const ProductDetailPage = () => {
 
             {/* Thumbnail Images */}
             <div className="flex space-x-3">
-              {product.images.map((img, imgIndex) => (
+              {(product.images || [product.image || product.image_url]).filter(Boolean).map((img, imgIndex) => (
                 <button
                   key={getImageKey(imgIndex)}
                   onClick={() => setSelectedImage(imgIndex)}

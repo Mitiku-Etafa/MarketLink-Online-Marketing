@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminStats from '../components/admin/AdminStats';
 import UserManagement from '../components/admin/UserManagement';
@@ -19,9 +20,15 @@ import {
 } from 'lucide-react';
 
 const AdminPage = () => {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const location = useLocation();
+  const routeTab = location.pathname.split('/')[2] || 'dashboard';
+  const [activeTab, setActiveTab] = useState(routeTab);
   const [statsData, setStatsData] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setActiveTab(routeTab);
+  }, [routeTab]);
 
   useEffect(() => {
     const fetchAdminData = async () => {
@@ -105,6 +112,21 @@ const AdminPage = () => {
       case 'transactions': return <TransactionLog />;
       case 'reports': return <ReportGenerator />;
       case 'categories': return <SellerCategories />;
+      case 'settings':
+        return (
+          <section className="rounded-3xl border border-gray-100 bg-white p-8 shadow-sm">
+            <h2 className="text-3xl font-black text-gray-900">Admin Settings</h2>
+            <p className="mt-2 text-gray-600">Review platform security and service status.</p>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <Link className="rounded-xl border border-gray-200 p-5 font-bold text-blue-700 hover:bg-blue-50" to="/security">
+                Security Center
+              </Link>
+              <Link className="rounded-xl border border-gray-200 p-5 font-bold text-blue-700 hover:bg-blue-50" to="/payment-methods">
+                Payment Settings
+              </Link>
+            </div>
+          </section>
+        );
       default: return null;
     }
   };

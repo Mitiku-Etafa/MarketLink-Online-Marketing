@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle, XCircle, Loader2, ArrowRight } from 'lucide-react';
 import authService from '../services/authService';
 
 const VerifyEmailPage = () => {
     const [searchParams] = useSearchParams();
     const token = searchParams.get('token');
-    const navigate = useNavigate();
-
-    const [status, setStatus] = useState('loading'); // loading, success, error
-    const [message, setMessage] = useState('Verifying your email...');
+    const [verificationStatus, setVerificationStatus] = useState('loading'); // loading, success, error
+    const [verificationMessage, setVerificationMessage] = useState('Verifying your email...');
     const verificationStarted = React.useRef(false);
+    const status = token ? verificationStatus : 'error';
+    const message = token
+        ? verificationMessage
+        : 'This verification link is missing its token. Please request a new verification email.';
 
     useEffect(() => {
         if (!token || verificationStarted.current) return;
@@ -20,15 +22,15 @@ const VerifyEmailPage = () => {
             try {
                 const result = await authService.verifyEmail(token);
                 if (result.success) {
-                    setStatus('success');
-                    setMessage(result.message);
+                    setVerificationStatus('success');
+                    setVerificationMessage(result.message);
                 } else {
-                    setStatus('error');
-                    setMessage(result.message);
+                    setVerificationStatus('error');
+                    setVerificationMessage(result.message);
                 }
-            } catch (error) {
-                setStatus('error');
-                setMessage('An unexpected error occurred during verification.');
+            } catch {
+                setVerificationStatus('error');
+                setVerificationMessage('An unexpected error occurred during verification.');
             }
         };
 

@@ -26,60 +26,56 @@ const FeaturedProducts = () => {
 
   const products = [
     {
-      id: 'prod_1',
+      id: 1,
       name: "Premium Wireless Headphones",
-      description: "Noise-cancelling over-ear headphones with 30hr battery life",
-      price: 299.99,
-      originalPrice: 399.99,
+      description: "Noise-cancelling over-ear headphones with 30-hour battery life.",
+      price: 199.99,
       rating: 4.8,
       reviewCount: 128,
-      image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+      image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800",
       category: "Electronics",
       tags: ["Best Seller", "Wireless", "Audio"],
       inStock: true,
-      stock: 45
+      stock: 15
     },
     {
-      id: 'prod_2',
-      name: "Smart Fitness Watch",
-      description: "Track your health with heart rate, sleep, and activity monitoring",
-      price: 199.99,
-      originalPrice: 249.99,
+      id: 2,
+      name: "Smart Watch Series X",
+      description: "A versatile smartwatch for health, fitness, and everyday notifications.",
+      price: 299.50,
       rating: 4.6,
       reviewCount: 89,
-      image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
-      category: "Wearables",
+      image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800",
+      category: "Electronics",
       tags: ["Fitness", "Smartwatch", "Health"],
       inStock: true,
-      stock: 28
+      stock: 8
     },
     {
-      id: 'prod_3',
-      name: "Professional Camera Kit",
-      description: "DSLR camera with 24.1MP sensor and 18-55mm lens",
-      price: 899.99,
-      originalPrice: 1099.99,
+      id: 3,
+      name: "Organic Cotton T-Shirt",
+      description: "Soft and breathable everyday cotton T-shirt.",
+      price: 29.99,
+      rating: 4.2,
+      reviewCount: 415,
+      image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800",
+      category: "Fashion",
+      tags: ["Everyday", "Cotton", "Fashion"],
+      inStock: true,
+      stock: 50
+    },
+    {
+      id: 4,
+      name: "Minimalist Wall Clock",
+      description: "Modern quiet wall clock for home or office.",
+      price: 45.00,
       rating: 4.9,
-      reviewCount: 56,
-      image: "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
-      category: "Photography",
-      tags: ["Professional", "Camera", "DSLR"],
+      reviewCount: 512,
+      image: "https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?w=800",
+      category: "Home & Garden",
+      tags: ["Minimalist", "Home", "Decor"],
       inStock: true,
-      stock: 12
-    },
-    {
-      id: 'prod_4',
-      name: "Ergonomic Office Chair",
-      description: "Adjustable lumbar support with breathable mesh back",
-      price: 349.99,
-      originalPrice: 449.99,
-      rating: 4.7,
-      reviewCount: 234,
-      image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
-      category: "Furniture",
-      tags: ["Ergonomic", "Office", "Comfort"],
-      inStock: true,
-      stock: 62
+      stock: 5
     }
   ];
 
@@ -268,11 +264,13 @@ const FeaturedProducts = () => {
                   </button>
 
                   {/* Discount Badge */}
-                  <div className="absolute bottom-3 sm:bottom-4 left-3 sm:left-4 z-10">
-                    <span className="px-2 sm:px-3 py-1 bg-gradient-to-r from-red-500 to-orange-500 text-white text-xs font-bold rounded-full">
-                      -{calculateDiscount(product.price, product.originalPrice)}%
-                    </span>
-                  </div>
+                  {product.originalPrice > product.price && (
+                    <div className="absolute bottom-3 sm:bottom-4 left-3 sm:left-4 z-10">
+                      <span className="px-2 sm:px-3 py-1 bg-gradient-to-r from-red-500 to-orange-500 text-white text-xs font-bold rounded-full">
+                        -{calculateDiscount(product.price, product.originalPrice)}%
+                      </span>
+                    </div>
+                  )}
 
                   {/* Stock Status */}
                   {!product.inStock && (
@@ -313,9 +311,11 @@ const FeaturedProducts = () => {
                         <span className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900">
                           ${Number(product.price).toFixed(2)}
                         </span>
-                        <span className="ml-1 sm:ml-2 text-xs sm:text-sm text-gray-400 line-through">
-                          ${Number(product.originalPrice).toFixed(2)}
-                        </span>
+                        {product.originalPrice > product.price && (
+                          <span className="ml-1 sm:ml-2 text-xs sm:text-sm text-gray-400 line-through">
+                            ${Number(product.originalPrice).toFixed(2)}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -438,10 +438,14 @@ const FeaturedProducts = () => {
                   </div>
                   <div className="mb-6">
                     <span className="text-3xl font-bold text-gray-900">${Number(quickViewProduct.price).toFixed(2)}</span>
-                    <span className="ml-2 text-lg text-gray-400 line-through">${Number(quickViewProduct.originalPrice).toFixed(2)}</span>
-                    <span className="ml-2 px-2 py-1 bg-red-100 text-red-600 rounded-full text-sm">
-                      Save ${(Number(quickViewProduct.originalPrice) - Number(quickViewProduct.price)).toFixed(2)}
-                    </span>
+                    {quickViewProduct.originalPrice > quickViewProduct.price && (
+                      <>
+                        <span className="ml-2 text-lg text-gray-400 line-through">${Number(quickViewProduct.originalPrice).toFixed(2)}</span>
+                        <span className="ml-2 px-2 py-1 bg-red-100 text-red-600 rounded-full text-sm">
+                          Save ${(Number(quickViewProduct.originalPrice) - Number(quickViewProduct.price)).toFixed(2)}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <button
                     onClick={() => {

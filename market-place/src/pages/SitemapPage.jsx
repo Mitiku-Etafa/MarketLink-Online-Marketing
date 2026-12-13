@@ -10,8 +10,8 @@ const SitemapPage = () => {
             items: [
                 { name: 'All Products', path: '/products' },
                 { name: 'Categories', path: '/categories' },
-                { name: 'Deals', path: '/' },
-                { name: 'Brands', path: '/' },
+                { name: 'Deals', path: '/deals' },
+                { name: 'Brands', path: '/brands' },
             ]
         },
         {

@@ -2,8 +2,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+const ITEMS_PER_PAGE = 5;
+
 const FAQPage = () => {
   const [activeCategory, setActiveCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [openItems, setOpenItems] = useState([]);
 
   const toggleFAQ = (id) => {
@@ -13,17 +17,6 @@ const FAQPage = () => {
         : [...prev, id]
     );
   };
-
-  // FAQ Categories
-  const categories = [
-    { id: 'all', name: 'All Questions', count: 45 },
-    { id: 'account', name: 'Account', count: 12 },
-    { id: 'buying', name: 'Buying', count: 8 },
-    { id: 'selling', name: 'Selling', count: 15 },
-    { id: 'payments', name: 'Payments', count: 7 },
-    { id: 'shipping', name: 'Shipping', count: 10 },
-    { id: 'returns', name: 'Returns', count: 9 },
-  ];
 
   // All FAQ Items
   const allFAQs = [
@@ -68,19 +61,69 @@ const FAQPage = () => {
       answer: 'Go to your Orders page, select the item you want to return, choose a reason, and print the return label. Pack the item securely, attach the label, and drop it off at the designated carrier location.' },
   ];
 
-  // Filter FAQs based on active category
-  const filteredFAQs = activeCategory === 'all' 
-    ? allFAQs 
-    : allFAQs.filter(faq => faq.category === activeCategory);
+  const categories = [
+    { id: 'all', name: 'All Questions' },
+    { id: 'account', name: 'Account' },
+    { id: 'buying', name: 'Buying' },
+    { id: 'selling', name: 'Selling' },
+    { id: 'payments', name: 'Payments' },
+    { id: 'shipping', name: 'Shipping' },
+    { id: 'returns', name: 'Returns' },
+  ].map(category => ({
+    ...category,
+    count: category.id === 'all'
+      ? allFAQs.length
+      : allFAQs.filter(faq => faq.category === category.id).length
+  }));
 
-  // Popular Questions
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredFAQs = allFAQs.filter(faq => {
+    const matchesCategory = activeCategory === 'all' || faq.category === activeCategory;
+    const matchesSearch = !normalizedQuery
+      || faq.question.toLowerCase().includes(normalizedQuery)
+      || faq.answer.toLowerCase().includes(normalizedQuery);
+
+    return matchesCategory && matchesSearch;
+  });
+
+  const totalPages = Math.ceil(filteredFAQs.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const paginatedFAQs = filteredFAQs.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
   const popularQuestions = [
-    { id: 1, question: 'How do I contact customer support?', category: 'account' },
-    { id: 2, question: 'What are the shipping costs?', category: 'shipping' },
-    { id: 3, question: 'Can I sell internationally?', category: 'selling' },
-    { id: 4, question: 'How do I get a refund?', category: 'returns' },
-    { id: 5, question: 'Is my personal information safe?', category: 'account' },
+    { id: 1, question: 'How do I create an account?', category: 'account', faqId: 1 },
+    { id: 2, question: 'How long does shipping take?', category: 'shipping', faqId: 11 },
+    { id: 3, question: 'What are the seller fees?', category: 'selling', faqId: 7 },
+    { id: 4, question: 'What is your return policy?', category: 'returns', faqId: 13 },
+    { id: 5, question: 'Is my payment information secure?', category: 'payments', faqId: 10 },
   ];
+
+  const handleCategoryChange = (categoryId) => {
+    setActiveCategory(categoryId);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (event) => {
+    setSearchQuery(event.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page) => {
+    if (page < 1 || page > totalPages) return;
+    setCurrentPage(page);
+  };
+
+  const handlePopularQuestionClick = (item) => {
+    setActiveCategory(item.category);
+    setSearchQuery('');
+    setCurrentPage(1);
+    setOpenItems([item.faqId]);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -94,16 +137,37 @@ const FAQPage = () => {
             <p className="text-lg md:text-xl text-indigo-100 mb-6">
               Find quick answers to common questions about our marketplace
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex flex-col sm:flex-row gap-3 justify-center"
+            >
               <input
                 type="text"
+                value={searchQuery}
+                onChange={handleSearchChange}
                 placeholder="Search questions..."
                 className="flex-1 max-w-md px-6 py-3 rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-white"
               />
-              <button className="px-8 py-3 bg-white text-indigo-600 font-semibold rounded-lg hover:bg-indigo-50 transition-colors">
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                  }}
+                  className="px-4 py-3 bg-white text-indigo-600 font-semibold rounded-lg hover:bg-indigo-50 transition-colors"
+                  aria-label="Clear search"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="submit"
+                className="px-8 py-3 bg-white text-indigo-600 font-semibold rounded-lg hover:bg-indigo-50 transition-colors"
+              >
                 Search
               </button>
-            </div>
+            </form>
           </div>
         </div>
       </div>
@@ -120,7 +184,9 @@ const FAQPage = () => {
                   {categories.map((category) => (
                     <button
                       key={category.id}
-                      onClick={() => setActiveCategory(category.id)}
+                      type="button"
+                      onClick={() => handleCategoryChange(category.id)}
+                      aria-pressed={activeCategory === category.id}
                       className={`w-full flex items-center justify-between p-3 rounded-lg transition-all ${
                         activeCategory === category.id
                           ? 'bg-indigo-50 text-indigo-600 border border-indigo-200'
@@ -147,11 +213,8 @@ const FAQPage = () => {
                   {popularQuestions.map((item) => (
                     <button
                       key={item.id}
-                      onClick={() => {
-                        setActiveCategory(item.category);
-                        const faqId = allFAQs.find(f => f.question.includes(item.question.split(' ')[0]))?.id;
-                        if (faqId) setOpenItems([faqId]);
-                      }}
+                      type="button"
+                      onClick={() => handlePopularQuestionClick(item)}
                       className="w-full text-left p-3 bg-white rounded-lg border border-gray-200 hover:border-indigo-300 hover:shadow-sm transition-all"
                     >
                       <p className="font-medium text-gray-800 text-sm mb-1">{item.question}</p>
@@ -190,7 +253,7 @@ const FAQPage = () => {
                     {categories.find(c => c.id === activeCategory)?.name}
                   </h2>
                   <p className="text-gray-600">
-                    {filteredFAQs.length} questions in this category
+                    {filteredFAQs.length} {searchQuery ? 'matching questions' : 'questions in this category'}
                   </p>
                 </div>
                 <div className="flex items-center space-x-4">
@@ -207,7 +270,7 @@ const FAQPage = () => {
             {/* FAQ List */}
             <div className="space-y-4">
               {filteredFAQs.length > 0 ? (
-                filteredFAQs.map((faq) => (
+                paginatedFAQs.map((faq) => (
                   <div
                     key={faq.id}
                     className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden transition-all hover:shadow-md"
@@ -274,7 +337,12 @@ const FAQPage = () => {
                     Try selecting a different category or searching for specific terms.
                   </p>
                   <button
-                    onClick={() => setActiveCategory('all')}
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory('all');
+                      setSearchQuery('');
+                      setCurrentPage(1);
+                    }}
                     className="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors"
                   >
                     View All Questions
@@ -284,24 +352,53 @@ const FAQPage = () => {
             </div>
 
             {/* Pagination */}
-            {filteredFAQs.length > 0 && (
+            {totalPages > 1 && (
               <div className="mt-8 flex justify-center">
                 <nav className="flex items-center space-x-2">
-                  <button className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                  <button
+                    type="button"
+                    disabled={currentPage === 1}
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    className={`px-4 py-2 border border-gray-300 rounded-lg transition-colors ${
+                      currentPage === 1
+                        ? 'text-gray-400 bg-gray-100 cursor-not-allowed'
+                        : 'hover:bg-gray-50 text-gray-700'
+                    }`}
+                  >
                     ← Previous
                   </button>
-                  <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg">1</button>
-                  <button className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                    2
-                  </button>
-                  <button className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                    3
-                  </button>
-                  <span className="px-2 text-gray-500">...</span>
-                  <button className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                    10
-                  </button>
-                  <button className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+
+                  {Array.from({ length: totalPages }, (_, index) => {
+                    const pageNumber = index + 1;
+                    const isActive = currentPage === pageNumber;
+
+                    return (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => handlePageChange(pageNumber)}
+                        className={`px-4 py-2 rounded-lg transition-colors ${
+                          isActive
+                            ? 'bg-indigo-600 text-white'
+                            : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        {pageNumber}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    disabled={currentPage === totalPages}
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    className={`px-4 py-2 border border-gray-300 rounded-lg transition-colors ${
+                      currentPage === totalPages
+                        ? 'text-gray-400 bg-gray-100 cursor-not-allowed'
+                        : 'hover:bg-gray-50 text-gray-700'
+                    }`}
+                  >
                     Next →
                   </button>
                 </nav>

@@ -114,7 +114,7 @@ const SellerSection = () => {
 
                 <div className="mt-6">
                   <Link
-                    to={`/seller/${seller.id}`}
+                    to={`/store/${seller.id}`}
                     className="block w-full text-center px-4 py-2 border border-blue-600 text-blue-600 font-medium rounded-lg hover:bg-blue-50 transition-colors"
                   >
                     Visit Store
@@ -133,7 +133,7 @@ const SellerSection = () => {
             </p>
             <div className="mt-6">
               <Link
-                to="/sell"
+                to="/seller/register"
                 className="inline-flex items-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
               >
                 Start Selling Today

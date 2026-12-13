@@ -1,14 +1,24 @@
 // src/pages/DealsPage.jsx
 import React, { useState, useEffect } from 'react';
-import { Clock, Flame, TrendingUp, Package, Star, ShoppingCart } from 'lucide-react';
+import { Check, Clock, Flame, TrendingUp, Package, Star, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import ProductGrid from '../components/products/ProductGrid';
 import LoadingSpinner from '../components/common/LoadingSpinner';
+import { useCart } from '../context/useCart';
+
+const DEAL_FILTERS = [
+    { label: 'All Deals', value: 'all' },
+    { label: 'Flash Deals', value: 'flash' },
+    { label: 'Hot Deals', value: 'hot' },
+    { label: 'Daily Deals', value: 'daily' },
+];
 
 const DealsPage = () => {
     const navigate = useNavigate();
+    const { addToCart } = useCart();
     const [loading, setLoading] = useState(true);
     const [deals, setDeals] = useState([]);
+    const [selectedFilter, setSelectedFilter] = useState('all');
+    const [addedId, setAddedId] = useState(null);
     const [timeLeft, setTimeLeft] = useState({
         hours: 12,
         minutes: 45,
@@ -32,6 +42,7 @@ const DealsPage = () => {
                         category: 'Electronics',
                         stock: 15,
                         rating: 4.8,
+                        reviews: 342,
                         dealType: 'flash'
                     },
                     {
@@ -44,6 +55,7 @@ const DealsPage = () => {
                         category: 'Electronics',
                         stock: 8,
                         rating: 4.5,
+                        reviews: 218,
                         dealType: 'hot'
                     },
                     {
@@ -56,6 +68,7 @@ const DealsPage = () => {
                         category: 'Fashion',
                         stock: 50,
                         rating: 4.2,
+                        reviews: 415,
                         dealType: 'daily'
                     },
                     {
@@ -68,6 +81,7 @@ const DealsPage = () => {
                         category: 'Accessories',
                         stock: 12,
                         rating: 4.7,
+                        reviews: 189,
                         dealType: 'daily'
                     },
                     {
@@ -80,6 +94,7 @@ const DealsPage = () => {
                         category: 'Electronics',
                         stock: 20,
                         rating: 4.4,
+                        reviews: 276,
                         dealType: 'flash'
                     },
                     {
@@ -92,6 +107,7 @@ const DealsPage = () => {
                         category: 'Home',
                         stock: 5,
                         rating: 4.9,
+                        reviews: 512,
                         dealType: 'hot'
                     },
                     {
@@ -104,6 +120,7 @@ const DealsPage = () => {
                         category: 'Furniture',
                         stock: 10,
                         rating: 4.6,
+                        reviews: 164,
                         dealType: 'daily'
                     },
                     {
@@ -116,6 +133,7 @@ const DealsPage = () => {
                         category: 'Food',
                         stock: 100,
                         rating: 4.8,
+                        reviews: 390,
                         dealType: 'flash'
                     },
                 ];
@@ -156,6 +174,13 @@ const DealsPage = () => {
         return () => clearInterval(timer);
     }, []);
 
+    useEffect(() => {
+        if (addedId === null) return undefined;
+
+        const timeout = setTimeout(() => setAddedId(null), 1500);
+        return () => clearTimeout(timeout);
+    }, [addedId]);
+
     const getDealBadge = (dealType) => {
         switch (dealType) {
             case 'flash':
@@ -165,6 +190,24 @@ const DealsPage = () => {
             default:
                 return { icon: <Package size={16} />, text: 'Daily Deal', color: 'bg-blue-500' };
         }
+    };
+
+    const filteredDeals = selectedFilter === 'all'
+        ? deals
+        : deals.filter(deal => deal.dealType === selectedFilter);
+
+    const handleAddToCart = (event, deal) => {
+        event.stopPropagation();
+        if (deal.stock <= 0) return;
+
+        addToCart({
+            id: deal.id,
+            name: deal.name,
+            price: deal.price,
+            image: deal.image,
+            quantity: 1
+        });
+        setAddedId(deal.id);
     };
 
     if (loading) {
@@ -255,12 +298,19 @@ const DealsPage = () => {
                 <div className="bg-white rounded-2xl shadow-lg p-6 mb-8">
                     <h2 className="text-2xl font-bold text-gray-800 mb-4">Filter by Deal Type</h2>
                     <div className="flex flex-wrap gap-3">
-                        {['All Deals', 'Flash Deals', 'Hot Deals', 'Daily Deals'].map(category => (
+                        {DEAL_FILTERS.map(({ label, value }) => (
                             <button
-                                key={category}
-                                className="px-6 py-3 rounded-xl font-semibold transition-all hover:scale-105 bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-lg hover:shadow-xl"
+                                key={value}
+                                type="button"
+                                onClick={() => setSelectedFilter(value)}
+                                aria-pressed={selectedFilter === value}
+                                className={`px-6 py-3 rounded-xl font-semibold transition-all hover:scale-105 ${
+                                    selectedFilter === value
+                                        ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg ring-2 ring-purple-300'
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
                             >
-                                {category}
+                                {label}
                             </button>
                         ))}
                     </div>
@@ -269,12 +319,13 @@ const DealsPage = () => {
                 {/* Deals Grid */}
                 <div className="mb-8">
                     <h2 className="text-3xl font-bold text-gray-800 mb-6">
-                        🔥 Hot Deals for You
+                        🔥 {DEAL_FILTERS.find(filter => filter.value === selectedFilter)?.label} ({filteredDeals.length})
                     </h2>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {deals.map(deal => {
+                        {filteredDeals.map(deal => {
                             const badge = getDealBadge(deal.dealType);
+                            const isAdded = addedId === deal.id;
                             return (
                                 <div
                                     key={deal.id}
@@ -306,7 +357,7 @@ const DealsPage = () => {
                                         <div className="flex items-center gap-1 mb-3">
                                             <Star size={16} className="fill-yellow-400 text-yellow-400" />
                                             <span className="font-semibold text-gray-700">{deal.rating}</span>
-                                            <span className="text-gray-500 text-sm ml-1">({Math.floor(Math.random() * 500 + 100)} reviews)</span>
+                                            <span className="text-gray-500 text-sm ml-1">({deal.reviews} reviews)</span>
                                         </div>
 
                                         {/* Price */}
@@ -327,9 +378,20 @@ const DealsPage = () => {
                                         </div>
 
                                         {/* Add to Cart Button */}
-                                        <button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-lg">
-                                            <ShoppingCart size={20} />
-                                            Add to Cart
+                                        <button
+                                            type="button"
+                                            disabled={deal.stock <= 0}
+                                            onClick={(event) => handleAddToCart(event, deal)}
+                                            className={`w-full py-3 rounded-xl font-semibold transition-all flex items-center justify-center gap-2 shadow-lg ${
+                                                deal.stock <= 0
+                                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                                    : isAdded
+                                                        ? 'bg-green-600 text-white'
+                                                        : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:opacity-90'
+                                            }`}
+                                        >
+                                            {isAdded ? <Check size={20} /> : <ShoppingCart size={20} />}
+                                            {isAdded ? 'Added!' : 'Add to Cart'}
                                         </button>
                                     </div>
                                 </div>

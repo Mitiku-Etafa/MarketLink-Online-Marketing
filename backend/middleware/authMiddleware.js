@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
+const normalizeRole = require('../utils/roles');
 
 const protect = async (req, res, next) => {
     let token;
@@ -22,7 +23,10 @@ const protect = async (req, res, next) => {
                 return res.status(401).json({ message: 'Not authorized, user not found' });
             }
 
-            req.user = users[0];
+            req.user = {
+                ...users[0],
+                role: normalizeRole(users[0].role) || users[0].role
+            };
             next();
         } catch (error) {
             console.error(error);
@@ -37,9 +41,12 @@ const protect = async (req, res, next) => {
 
 const authorize = (...roles) => {
     return (req, res, next) => {
-        if (!roles.includes(req.user.role)) {
+        const userRole = req.user?.role;
+        const isAuthorized = roles.includes(userRole) ||
+            (userRole === 'both' && roles.some((role) => ['user', 'buyer', 'seller'].includes(role)));
+        if (!isAuthorized) {
             return res.status(403).json({
-                message: `User role ${req.user.role} is not authorized to access this route`
+                message: `User role ${userRole} is not authorized to access this route`
             });
         }
         next();

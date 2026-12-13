@@ -17,10 +17,10 @@ router.route('/myorders')
     .get(protect, getMyOrders);
 
 router.route('/seller/stats')
-    .get(protect, getSellerStats);
+    .get(protect, authorize('seller', 'admin'), getSellerStats);
 
 router.route('/seller')
-    .get(protect, getSellerOrders);
+    .get(protect, authorize('seller', 'admin'), getSellerOrders);
 
 router.route('/admin/stats')
     .get(protect, authorize('admin'), getAdminStats);

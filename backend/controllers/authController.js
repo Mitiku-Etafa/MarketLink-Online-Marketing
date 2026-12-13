@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const db = require('../config/db');
 const sendEmail = require('../utils/sendEmail');
+const normalizeRole = require('../utils/roles');
 
 /**
  * @swagger
@@ -23,7 +24,7 @@ const sendEmail = require('../utils/sendEmail');
  *           type: string
  *         role:
  *           type: string
- *           enum: [user, seller, admin]
+ *           enum: [user, buyer, customer, seller, both, admin]
  */
 
 // Generate JWT
@@ -36,10 +37,14 @@ const generateToken = (id) => {
 // @desc    Register new user
 // @route   POST /api/auth/register
 const registerUser = async (req, res) => {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role } = req.body || {};
+    const normalizedRole = role === undefined ? 'user' : normalizeRole(role);
 
     if (!name || !email || !password) {
         return res.status(400).json({ message: 'Please add all fields' });
+    }
+    if (!normalizedRole || normalizedRole === 'admin') {
+        return res.status(400).json({ message: 'Invalid account role' });
     }
 
     try {
@@ -59,7 +64,7 @@ const registerUser = async (req, res) => {
         // Create user
         const [result] = await db.query(
             'INSERT INTO users (name, email, password, role, is_verified, verification_token) VALUES (?, ?, ?, ?, ?, ?)',
-            [name, email, hashedPassword, role || 'user', false, verificationToken]
+            [name, email, hashedPassword, normalizedRole, false, verificationToken]
         );
 
         const userId = result.insertId;
@@ -126,20 +131,24 @@ const verifyEmail = async (req, res) => {
 // @desc    Authenticate with Google
 // @route   POST /api/auth/google
 const googleAuth = async (req, res) => {
-    const { email, name, avatar, role } = req.body;
+    const { email, name, avatar, role } = req.body || {};
+    const normalizedRole = role === undefined ? 'user' : normalizeRole(role);
+    if (typeof email !== 'string' || !email.trim() || !normalizedRole || normalizedRole === 'admin') {
+        return res.status(400).json({ message: 'Valid email and account role are required' });
+    }
 
     try {
         const [users] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
         let user = users[0];
 
         if (!user) {
-            const generatedPassword = Math.random().toString(36).slice(-8);
+            const generatedPassword = crypto.randomBytes(32).toString('hex');
             const salt = await bcrypt.genSalt(10);
             const hashedPassword = await bcrypt.hash(generatedPassword, salt);
 
             const [result] = await db.query(
                 'INSERT INTO users (name, email, password, role, is_verified, avatar) VALUES (?, ?, ?, ?, ?, ?)',
-                [name || email.split('@')[0], email, hashedPassword, role || 'user', true, avatar || '']
+                [name || email.split('@')[0], email, hashedPassword, normalizedRole, true, avatar || '']
             );
 
             const [newUsers] = await db.query('SELECT * FROM users WHERE id = ?', [result.insertId]);
@@ -150,7 +159,7 @@ const googleAuth = async (req, res) => {
             id: user.id,
             name: user.name,
             email: user.email,
-            role: user.role,
+            role: normalizeRole(user.role) || user.role,
             avatar: user.avatar,
             token: generateToken(user.id),
             success: true
@@ -207,7 +216,7 @@ const loginUser = async (req, res) => {
                 id: user.id,
                 name: user.name,
                 email: user.email,
-                role: user.role,
+                role: normalizeRole(user.role) || user.role,
                 avatar: user.avatar,
                 token: generateToken(user.id),
                 success: true
@@ -230,7 +239,7 @@ const getUserProfile = async (req, res) => {
         if (users.length === 0) {
             return res.status(404).json({ message: 'User not found' });
         }
-        res.json(users[0]);
+        res.json({ ...users[0], role: normalizeRole(users[0].role) || users[0].role });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server Error' });
@@ -253,7 +262,7 @@ const updateUserProfile = async (req, res) => {
 
         res.json({
             message: 'Profile updated successfully',
-            user: users[0]
+            user: { ...users[0], role: normalizeRole(users[0].role) || users[0].role }
         });
     } catch (error) {
         console.error(error);
@@ -278,9 +287,14 @@ const getAllUsers = async (req, res) => {
 // @route   PUT /api/auth/users/:id/role
 // @access  Private/Admin
 const updateUserRole = async (req, res) => {
-    const { role } = req.body;
+    const { role } = req.body || {};
+    const normalizedRole = normalizeRole(role);
+    if (!normalizedRole) {
+        return res.status(400).json({ message: 'Invalid account role' });
+    }
+
     try {
-        await db.query('UPDATE users SET role = ? WHERE id = ?', [role, req.params.id]);
+        await db.query('UPDATE users SET role = ? WHERE id = ?', [normalizedRole, req.params.id]);
         res.json({ message: 'User role updated successfully' });
     } catch (error) {
         console.error(error);
@@ -348,7 +362,10 @@ const switchToSeller = async (req, res) => {
 // @desc    Request password reset (Step 1)
 // @route   POST /api/auth/forgot-password
 const forgotPassword = async (req, res) => {
-    const { email } = req.body;
+    const { email } = req.body || {};
+    if (typeof email !== 'string' || !email.trim()) {
+        return res.status(400).json({ message: 'Email is required' });
+    }
 
     try {
         const [users] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
@@ -360,7 +377,8 @@ const forgotPassword = async (req, res) => {
         const user = users[0];
 
         // Generate 6-digit code
-        const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const resetCode = crypto.randomInt(100000, 1000000).toString();
+        const resetCodeHash = crypto.createHash('sha256').update(resetCode).digest('hex');
         const expires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
         // Invalidate previous codes for this user
@@ -368,7 +386,7 @@ const forgotPassword = async (req, res) => {
 
         await db.query(
             'INSERT INTO password_resets (user_id, token_hash, expires_at, used) VALUES (?, ?, ?, ?)',
-            [user.id, resetCode, expires, 0]
+            [user.id, resetCodeHash, expires, 0]
         );
 
         const message = `Your password reset code is: ${resetCode}. It will expire in 10 minutes.`;
@@ -432,7 +450,10 @@ const forgotPassword = async (req, res) => {
 // @desc    Verify reset code (Step 2)
 // @route   POST /api/auth/verify-reset-code
 const verifyResetCode = async (req, res) => {
-    const { email, code } = req.body;
+    const { email, code } = req.body || {};
+    if (typeof email !== 'string' || !email.trim() || !/^\d{6}$/.test(code || '')) {
+        return res.status(400).json({ message: 'A valid email and six-digit code are required' });
+    }
 
     try {
         const [users] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
@@ -444,7 +465,7 @@ const verifyResetCode = async (req, res) => {
 
         const [rows] = await db.query(
             'SELECT * FROM password_resets WHERE user_id = ? AND token_hash = ? AND used = 0 AND expires_at > ?',
-            [user.id, code, new Date()]
+            [user.id, crypto.createHash('sha256').update(code).digest('hex'), new Date()]
         );
 
         if (rows.length === 0) {
@@ -490,8 +511,14 @@ const verifyResetCode = async (req, res) => {
 // @desc    Reset password (Step 3)
 // @route   POST /api/auth/reset-password
 const resetPassword = async (req, res) => {
-    const { email, code, newPassword } = req.body;
+    const { email, code, newPassword } = req.body || {};
+    if (typeof email !== 'string' || !email.trim() || !/^\d{6}$/.test(code || '') ||
+        typeof newPassword !== 'string' || newPassword.length < 6) {
+        return res.status(400).json({ message: 'Provide a valid email, six-digit code, and password of at least six characters' });
+    }
 
+    let connection;
+    let transactionStarted = false;
     try {
         const [users] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
         if (users.length === 0) {
@@ -500,12 +527,17 @@ const resetPassword = async (req, res) => {
 
         const user = users[0];
 
-        const [rows] = await db.query(
-            'SELECT * FROM password_resets WHERE user_id = ? AND token_hash = ? AND used = 0 AND expires_at > ?',
-            [user.id, code, new Date()]
-        );
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        transactionStarted = true;
 
+        const [rows] = await connection.query(
+            'SELECT id FROM password_resets WHERE user_id = ? AND token_hash = ? AND used = 0 AND expires_at > ? FOR UPDATE',
+            [user.id, crypto.createHash('sha256').update(code).digest('hex'), new Date()]
+        );
         if (rows.length === 0) {
+            await connection.rollback();
+            transactionStarted = false;
             return res.status(400).json({ message: 'Invalid or expired code' });
         }
 
@@ -516,15 +548,33 @@ const resetPassword = async (req, res) => {
         const hashedPassword = await bcrypt.hash(newPassword, salt);
 
         // Update user password
-        await db.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, user.id]);
+        await connection.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, user.id]);
 
-        // Mark code used
-        await db.query('UPDATE password_resets SET used = 1 WHERE id = ?', [resetEntry.id]);
+        const [usedResult] = await connection.query(
+            'UPDATE password_resets SET used = 1 WHERE id = ? AND used = 0',
+            [resetEntry.id]
+        );
+        if (usedResult.affectedRows !== 1) {
+            await connection.rollback();
+            transactionStarted = false;
+            return res.status(400).json({ message: 'Invalid or expired code' });
+        }
 
+        await connection.commit();
+        transactionStarted = false;
         res.json({ message: 'Password reset successful', success: true });
     } catch (error) {
+        if (connection && transactionStarted) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Password reset rollback failed:', rollbackError);
+            }
+        }
         console.error(error);
         res.status(500).json({ message: 'Server Error' });
+    } finally {
+        if (connection) connection.release();
     }
 };
 

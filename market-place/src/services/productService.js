@@ -15,9 +15,9 @@ const productService = {
                 { id: 1, name: 'Premium Wireless Headphones', price: 199.99, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800', category: 'Electronics', stock: 15, rating: 4.8 },
                 { id: 2, name: 'Smart Watch Series X', price: 299.50, image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800', category: 'Electronics', stock: 8, rating: 4.5 },
                 { id: 3, name: 'Organic Cotton T-Shirt', price: 29.99, image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800', category: 'Fashion', stock: 50, rating: 4.2 },
-                { id: 4, name: 'Leather Messenger Bag', price: 89.00, image: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800', category: 'Accessories', stock: 12, rating: 4.7 },
+                { id: 4, name: 'Minimalist Wall Clock', price: 45.00, image: 'https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?w=800', category: 'Home & Garden', stock: 5, rating: 4.9 },
                 { id: 5, name: 'Professional Camera Tripod', price: 55.40, image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800', category: 'Electronics', stock: 20, rating: 4.4 },
-                { id: 6, name: 'Minimalist Wall Clock', price: 45.00, image: 'https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?w=800', category: 'Home', stock: 5, rating: 4.9 }
+                { id: 6, name: 'Leather Messenger Bag', price: 89.00, image: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800', category: 'Accessories', stock: 12, rating: 4.7 }
             ];
         }
     },
@@ -27,22 +27,15 @@ const productService = {
             const response = await axiosInstance.get(`/products/${id}`);
             return normalizeProduct(response.data);
         } catch (error) {
-            console.warn(`Using mock product for ${id} due to API error:`, error.message);
-            return {
-                id,
-                name: 'Premium Display Product',
-                description: 'This is a premium high-quality product carefully selected for our marketplace. It features exceptional durability and modern design.',
-                price: 149.99,
-                originalPrice: 199.99,
-                image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800',
-                category: 'Electronics',
-                stock: 10,
-                rating: 4.8,
-                reviews: [
-                    { id: 1, user: 'John Doe', rating: 5, comment: 'Excellent product!' },
-                    { id: 2, user: 'Jane Smith', rating: 4, comment: 'Very good quality.' }
-                ]
-            };
+            console.warn(`Could not load product ${id} from the API; checking the local catalog:`, error.message);
+            const products = await productService.getProducts();
+            const product = products.find(item => String(item.id) === String(id));
+
+            if (!product) {
+                throw error;
+            }
+
+            return normalizeProduct(product);
         }
     },
 

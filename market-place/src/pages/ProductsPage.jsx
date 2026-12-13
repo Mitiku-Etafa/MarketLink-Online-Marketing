@@ -1,8 +1,10 @@
 ﻿// src/pages/ProductsPage.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import ProductGrid from '../components/products/ProductGrid';
 import ProductFilters from '../components/products/ProductFilters';
 import productService from '../services/productService';
+
+const ITEMS_PER_PAGE = 8;
 
 const ProductsPage = () => {
   const [filters, setFilters] = useState({
@@ -15,8 +17,38 @@ const ProductsPage = () => {
 
   const [allProducts, setAllProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const applyFilters = useCallback((newFilters) => {
+    let result = [...allProducts];
+
+    if (newFilters.category !== 'all') {
+      result = result.filter(
+        product => product.category === newFilters.category || product.category_name === newFilters.category
+      );
+    }
+
+    result = result.filter(
+      product => product.price >= newFilters.minPrice && product.price <= newFilters.maxPrice
+    );
+
+    if (newFilters.inStock) {
+      result = result.filter(product => product.stock > 0);
+    }
+
+    if (newFilters.sortBy === 'price-low') {
+      result.sort((a, b) => a.price - b.price);
+    } else if (newFilters.sortBy === 'price-high') {
+      result.sort((a, b) => b.price - a.price);
+    } else if (newFilters.sortBy === 'rating') {
+      result.sort((a, b) => b.rating - a.rating);
+    }
+
+    setFilteredProducts(result);
+    setCurrentPage(1);
+  }, [allProducts]);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -39,42 +71,28 @@ const ProductsPage = () => {
 
   useEffect(() => {
     applyFilters(filters);
-  }, [filters, allProducts]);
-
-  const applyFilters = (newFilters) => {
-    let result = [...allProducts];
-
-    // Filter by category
-    if (newFilters.category !== 'all') {
-      result = result.filter(
-        product => product.category === newFilters.category || product.category_name === newFilters.category
-      );
-    }
-
-    // Filter by price range
-    result = result.filter(
-      product => product.price >= newFilters.minPrice && product.price <= newFilters.maxPrice
-    );
-
-    // Filter by stock
-    if (newFilters.inStock) {
-      result = result.filter(product => product.stock > 0);
-    }
-
-    // Sort products
-    if (newFilters.sortBy === 'price-low') {
-      result.sort((a, b) => a.price - b.price);
-    } else if (newFilters.sortBy === 'price-high') {
-      result.sort((a, b) => b.price - a.price);
-    } else if (newFilters.sortBy === 'rating') {
-      result.sort((a, b) => b.rating - a.rating);
-    }
-
-    setFilteredProducts(result);
-  };
+  }, [applyFilters, filters]);
 
   const handleFilterChange = (newFilters) => {
-    setFilters(newFilters);
+    const minPrice = Number(newFilters.minPrice);
+    const maxPrice = Number(newFilters.maxPrice);
+
+    setFilters({
+      ...newFilters,
+      minPrice: newFilters.minPrice === '' || !Number.isFinite(minPrice) ? 0 : minPrice,
+      maxPrice: newFilters.maxPrice === '' || !Number.isFinite(maxPrice) ? 5000 : maxPrice,
+      inStock: newFilters.inStock === true
+    });
+  };
+
+  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  const handlePageChange = (page) => {
+    if (page < 1 || page > totalPages) return;
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (loading) {
@@ -161,7 +179,15 @@ const ProductsPage = () => {
             {/* Sort and View Options */}
             <div className="flex flex-col md:flex-row justify-between items-center mb-6">
               <div className="text-gray-600 mb-4 md:mb-0">
-                Showing <span className="font-bold">{filteredProducts.length}</span> of {allProducts.length} products
+                {filteredProducts.length > 0 ? (
+                  <>
+                    Showing <span className="font-bold">{startIndex + 1}</span>–
+                    <span className="font-bold">{Math.min(startIndex + ITEMS_PER_PAGE, filteredProducts.length)}</span> of{' '}
+                    <span className="font-bold">{filteredProducts.length}</span> products
+                  </>
+                ) : (
+                  <>Showing <span className="font-bold">0</span> products</>
+                )}
               </div>
 
               <div className="flex items-center space-x-4">
@@ -180,8 +206,8 @@ const ProductsPage = () => {
             </div>
 
             {/* Products Grid */}
-            {filteredProducts.length > 0 ? (
-              <ProductGrid products={filteredProducts} />
+            {paginatedProducts.length > 0 ? (
+              <ProductGrid products={paginatedProducts} />
             ) : (
               <div className="bg-white rounded-xl shadow-lg p-12 text-center">
                 <div className="text-gray-400 mb-4">
@@ -206,19 +232,53 @@ const ProductsPage = () => {
               </div>
             )}
 
-            {/* Pagination (optional) */}
-            {filteredProducts.length > 0 && (
+            {totalPages > 1 && (
               <div className="mt-12 flex justify-center">
                 <nav className="flex items-center space-x-2">
-                  <button className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                  <button
+                    type="button"
+                    disabled={currentPage === 1}
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    className={`px-3 py-2 border border-gray-300 rounded-lg ${
+                      currentPage === 1
+                        ? 'text-gray-400 bg-gray-100 cursor-not-allowed'
+                        : 'hover:bg-gray-50 text-gray-700'
+                    }`}
+                  >
                     Previous
                   </button>
-                  <button className="px-3 py-2 bg-blue-600 text-white rounded-lg">1</button>
-                  <button className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">2</button>
-                  <button className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">3</button>
-                  <span className="px-2">...</span>
-                  <button className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">10</button>
-                  <button className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+
+                  {Array.from({ length: totalPages }, (_, index) => {
+                    const pageNumber = index + 1;
+                    const isActive = currentPage === pageNumber;
+
+                    return (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => handlePageChange(pageNumber)}
+                        className={`px-3 py-2 rounded-lg font-medium transition-colors ${
+                          isActive
+                            ? 'bg-blue-600 text-white'
+                            : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        {pageNumber}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    disabled={currentPage === totalPages}
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    className={`px-3 py-2 border border-gray-300 rounded-lg ${
+                      currentPage === totalPages
+                        ? 'text-gray-400 bg-gray-100 cursor-not-allowed'
+                        : 'hover:bg-gray-50 text-gray-700'
+                    }`}
+                  >
                     Next
                   </button>
                 </nav>

@@ -1,13 +1,15 @@
 ﻿import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import productService from "../../services/productService";
 import AddProductModal from "./AddProductModal";
 import { Package, Plus, Search, Trash2, Edit } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 const SellerProducts = () => {
+  const location = useLocation();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(location.pathname.endsWith('/add-product'));
   const [productToEdit, setProductToEdit] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
 
