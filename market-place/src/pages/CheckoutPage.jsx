@@ -250,7 +250,19 @@ const CheckoutPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validateStep()) {
+    if (!user) {
+      toast.error('Please sign in before placing an order.');
+      navigate('/login', { state: { from: { pathname: '/checkout' } }, replace: true });
+      return;
+    }
+
+    const shippingErrors = validateShippingStep();
+    const paymentErrors = validatePaymentStep();
+    const errors = { ...shippingErrors, ...paymentErrors };
+    setFormErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      setActiveStep(Object.keys(shippingErrors).length > 0 ? 1 : 3);
       return;
     }
 
@@ -321,11 +333,17 @@ const CheckoutPage = () => {
         {steps.map((step) => (
           <div key={step.number} className="relative z-10 flex flex-col items-center">
             <button
-              onClick={() => setActiveStep(step.number)}
+              type="button"
+              onClick={() => {
+                if (step.number <= activeStep) setActiveStep(step.number);
+              }}
+              disabled={step.number > activeStep}
+              aria-current={step.number === activeStep ? 'step' : undefined}
+              aria-label={`${step.title}${step.number > activeStep ? ' (complete the previous step first)' : ''}`}
               className={`w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center border-2 transition-all duration-300 transform hover:scale-110
                 ${step.number <= activeStep
                   ? 'bg-blue-600 border-blue-600 text-white shadow-lg'
-                  : 'bg-white border-gray-300 text-gray-400 hover:border-blue-400'
+                  : 'bg-white border-gray-300 text-gray-400 cursor-not-allowed'
                 }`}
             >
               {step.number < activeStep ? (

@@ -58,16 +58,16 @@ const DashboardPage = () => {
         </div>
 
         <nav aria-label="Dashboard shortcuts" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Link to="/profile" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
+          <Link to="/dashboard/profile" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
             Profile
           </Link>
-          <Link to="/orders" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
+          <Link to="/dashboard/orders" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
             Orders
           </Link>
-          <Link to="/wishlist" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
+          <Link to="/dashboard/wishlist" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
             Wishlist
           </Link>
-          <Link to="/settings" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
+          <Link to="/dashboard/settings" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
             Settings
           </Link>
         </nav>

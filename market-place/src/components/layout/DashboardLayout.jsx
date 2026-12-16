@@ -26,11 +26,10 @@ const DashboardLayout = ({ children }) => {
   const handleLogout = () => {
     try {
       logout();
-      localStorage.clear();
-      window.location.href = '/login';
+      navigate('/login', { replace: true });
     } catch (error) {
       console.error('Logout error:', error);
-      window.location.href = '/login';
+      navigate('/login', { replace: true });
     }
   };
 
@@ -166,7 +165,7 @@ const DashboardLayout = ({ children }) => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Navigation Bar - PERSISTENT across all dashboard pages */}
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 relative z-10 shadow-sm">
+        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 relative z-40 shadow-sm">
           <div className="lg:hidden flex items-center gap-2">
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">MP</span>
@@ -183,7 +182,6 @@ const DashboardLayout = ({ children }) => {
             <UserPanel
               user={user}
               onLogout={handleLogout}
-              notifications={3}
             />
           </div>
         </header>

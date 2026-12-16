@@ -1,22 +1,28 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { LogOut, Bell, User as UserIcon, Settings, ChevronDown } from 'lucide-react';
+import { LogOut, Bell, User as UserIcon, Settings, ChevronDown, ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const UserPanel = ({ user = {}, onLogout, notifications = 0 }) => {
+const UserPanel = ({ user = {}, onLogout }) => {
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState(null);
+  const [notificationItems, setNotificationItems] = useState([
+    { id: 1, title: 'New message received', time: '5 min ago', details: 'You have a new message notification.', read: false },
+    { id: 2, title: 'Profile updated', time: '1 hour ago', details: 'Your profile information was updated.', read: false },
+    { id: 3, title: 'Password changed', time: '2 days ago', details: 'Your account password was changed.', read: true },
+  ]);
   const menuRef = useRef(null);
   const notificationsRef = useRef(null);
 
-  // Handle key events for notification items
-  const handleNotificationKeyDown = (e, itemId) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      console.log('Notification clicked:', itemId);
-      setIsNotificationsOpen(false);
-    }
+  const unreadCount = notificationItems.filter((item) => !item.read).length;
+
+  const selectNotification = (item) => {
+    setSelectedNotification(item);
+    setNotificationItems((currentItems) => currentItems.map((currentItem) => (
+      currentItem.id === item.id ? { ...currentItem, read: true } : currentItem
+    )));
   };
 
   // Close dropdowns when clicking outside
@@ -38,15 +44,6 @@ const UserPanel = ({ user = {}, onLogout, notifications = 0 }) => {
     return () => document.removeEventListener('mousedown', handleDocumentClick);
   }, []);
 
-  // Sample notifications data
-  const notificationItems = [
-    { id: 1, title: 'New message received', time: '5 min ago', read: false },
-    { id: 2, title: 'Profile updated', time: '1 hour ago', read: false },
-    { id: 3, title: 'Password changed', time: '2 days ago', read: true },
-  ];
-
-  const unreadCount = notifications || notificationItems.filter(item => !item.read).length;
-
   return (
     <div className="flex items-center space-x-4">
       {/* Notifications (Optional but common) */}
@@ -67,57 +64,80 @@ const UserPanel = ({ user = {}, onLogout, notifications = 0 }) => {
         {/* Notifications Dropdown */}
         {isNotificationsOpen && (
           <div className="absolute right-0 mt-2 w-72 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-            <div className="px-4 py-2 border-b border-gray-100">
-              <h3 className="font-medium text-gray-900">Notifications</h3>
-              <p className="text-xs text-gray-500">
-                {unreadCount} unread of {notificationItems.length}
-              </p>
-            </div>
-
-            <div className="max-h-64 overflow-y-auto">
-              {notificationItems.length > 0 ? (
-                notificationItems.map((item) => (
+            {selectedNotification ? (
+              <>
+                <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
                   <button
-                    key={item.id}
-                    className={`w-full text-left px-4 py-3 hover:bg-gray-50 ${!item.read ? 'bg-blue-50' : ''}`}
-                    onClick={() => {
-                      console.log('Notification clicked:', item.id);
-                      setIsNotificationsOpen(false);
-                    }}
-                    onKeyDown={(e) => handleNotificationKeyDown(e, item.id)}
-                    aria-label={`Notification: ${item.title} from ${item.time}`}
+                    type="button"
+                    onClick={() => setSelectedNotification(null)}
+                    className="rounded-md p-1 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                    aria-label="Back to notifications"
                   >
-                    <div className="flex justify-between items-start">
-                      <p className="text-sm font-medium text-gray-900">{item.title}</p>
-                      {!item.read && (
-                        <span
-                          className="w-2 h-2 bg-blue-500 rounded-full"
-                          aria-label="Unread notification"
-                        ></span>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">{item.time}</p>
+                    <ChevronLeft size={20} />
                   </button>
-                ))
-              ) : (
-                <div className="px-4 py-8 text-center">
-                  <Bell size={24} className="mx-auto text-gray-400 mb-2" />
-                  <p className="text-sm text-gray-500">No notifications</p>
+                  <div>
+                    <h3 className="font-medium text-gray-900">Notification</h3>
+                    <p className="text-xs text-gray-500">{selectedNotification.time}</p>
+                  </div>
                 </div>
-              )}
-            </div>
+                <div className="min-h-32 px-4 py-5" aria-live="polite">
+                  <h4 className="text-sm font-semibold text-gray-900">{selectedNotification.title}</h4>
+                  <p className="mt-2 text-sm leading-5 text-gray-700">{selectedNotification.details}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="px-4 py-2 border-b border-gray-100">
+                  <h3 className="font-medium text-gray-900">Notifications</h3>
+                  <p className="text-xs text-gray-500">
+                    {unreadCount} unread of {notificationItems.length}
+                  </p>
+                </div>
 
-            <div className="px-4 py-2 border-t border-gray-100">
-              <button
-                className="text-sm text-blue-600 hover:text-blue-800 w-full text-center"
-                onClick={() => {
-                  console.log('Mark all as read clicked');
-                  setIsNotificationsOpen(false);
-                }}
-              >
-                Mark all as read
-              </button>
-            </div>
+                <div className="max-h-64 overflow-y-auto">
+                  {notificationItems.length > 0 ? (
+                    notificationItems.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`w-full text-left px-4 py-3 hover:bg-gray-50 ${!item.read ? 'bg-blue-50' : ''}`}
+                        onClick={() => selectNotification(item)}
+                        aria-label={`Notification: ${item.title} from ${item.time}`}
+                      >
+                        <div className="flex justify-between items-start">
+                          <p className="text-sm font-medium text-gray-900">{item.title}</p>
+                          {!item.read && (
+                            <span
+                              className="w-2 h-2 bg-blue-500 rounded-full"
+                              aria-label="Unread notification"
+                            ></span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">{item.time}</p>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="px-4 py-8 text-center">
+                      <Bell size={24} className="mx-auto text-gray-400 mb-2" />
+                      <p className="text-sm text-gray-500">No notifications</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="px-4 py-2 border-t border-gray-100">
+                  <button
+                    type="button"
+                    className="text-sm text-blue-600 hover:text-blue-800 w-full text-center disabled:text-gray-400 disabled:hover:text-gray-400"
+                    disabled={unreadCount === 0}
+                    onClick={() => {
+                      setNotificationItems((currentItems) => currentItems.map((item) => ({ ...item, read: true })));
+                    }}
+                  >
+                    {unreadCount === 0 ? 'All caught up' : 'Mark all as read'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -226,12 +246,10 @@ UserPanel.propTypes = {
     role: PropTypes.string
   }),
   onLogout: PropTypes.func.isRequired,
-  notifications: PropTypes.number
 };
 
 UserPanel.defaultProps = {
-  user: {},
-  notifications: 0
+  user: {}
 };
 
 export default UserPanel;

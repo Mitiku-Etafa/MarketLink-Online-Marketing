@@ -140,8 +140,6 @@ const productService = {
             throw error.response?.data || { message: 'Failed to delete product' };
         }
     },
-
-    normalizeProduct
 };
 
 const normalizeImageUrl = (url) => {

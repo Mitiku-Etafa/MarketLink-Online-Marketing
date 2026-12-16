@@ -150,7 +150,7 @@ const AppRoutes = () => {
           } />
 
           <Route path="/checkout" element={
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="buyer">
               <CheckoutPage />
             </ProtectedRoute>
           } />

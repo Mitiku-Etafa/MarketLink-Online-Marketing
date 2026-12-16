@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { useCart } from '../context/useCart';
 import orderService from '../services/orderService';
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 const ProfilePage = () => {
+  const navigate = useNavigate();
   const { user, updateProfile, logout, switchToSeller } = useAuth();
   const { savedItems = [] } = useCart();
   const [isEditing, setIsEditing] = useState(false);
@@ -117,6 +118,7 @@ const ProfilePage = () => {
 
   const handleLogout = () => {
     logout();
+    navigate('/login', { replace: true });
   };
 
   const tabs = [
