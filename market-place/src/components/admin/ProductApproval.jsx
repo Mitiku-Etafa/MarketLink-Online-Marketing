@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 const ProductApproval = () => {
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [pendingProducts, setPendingProducts] = useState([
     { id: 1, name: 'Wireless Earbuds Pro', seller: 'TechGadgets', price: 89.99, submitted: '2 hours ago' },
     { id: 2, name: 'Organic Cotton T-Shirt', seller: 'EcoWear', price: 24.99, submitted: '5 hours ago' },
@@ -56,7 +57,7 @@ const ProductApproval = () => {
                     >
                       Reject
                     </button>
-                    <button className="px-3 py-1 bg-gray-100 text-gray-700 rounded text-sm font-medium hover:bg-gray-200">
+                    <button onClick={() => setSelectedProduct(product)} className="px-3 py-1 bg-gray-100 text-gray-700 rounded text-sm font-medium hover:bg-gray-200">
                       View
                     </button>
                   </div>
@@ -70,6 +71,15 @@ const ProductApproval = () => {
       {pendingProducts.length === 0 && (
         <div className="text-center py-8 text-gray-500">
           No pending products for approval
+        </div>
+      )}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onClick={() => setSelectedProduct(null)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="product-review-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={event => event.stopPropagation()}>
+            <h4 id="product-review-title" className="text-lg font-bold text-gray-900">{selectedProduct.name}</h4>
+            <dl className="mt-4 space-y-2 text-sm"><div><dt className="inline font-semibold">Seller: </dt><dd className="inline">{selectedProduct.seller}</dd></div><div><dt className="inline font-semibold">Price: </dt><dd className="inline">${selectedProduct.price}</dd></div><div><dt className="inline font-semibold">Submitted: </dt><dd className="inline">{selectedProduct.submitted}</dd></div></dl>
+            <button type="button" onClick={() => setSelectedProduct(null)} className="mt-6 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">Close</button>
+          </section>
         </div>
       )}
     </div>

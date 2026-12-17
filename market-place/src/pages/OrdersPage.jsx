@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useCart } from '../context/useCart';
 import { toast } from 'react-hot-toast';
 import orderService from '../services/orderService';
 import LoadingSpinner from '../components/common/LoadingSpinner';
@@ -11,6 +12,7 @@ const OrdersPage = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { addToCart } = useCart();
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -73,8 +75,17 @@ const OrdersPage = () => {
     }
   };
 
-  const handleOrderAction = (orderId, action) => {
-    toast.success(`${action} action triggered for order #${orderId}`);
+  const handleBuyAgain = async (order) => {
+    try {
+      for (const item of order.products || []) {
+        const productId = item.product_id || item.productId || item.id;
+        if (!productId) continue;
+        await addToCart({ id: productId, name: item.name, price: Number(item.price), image: item.image_url }, Number(item.quantity) || 1);
+      }
+      toast.success(`Items from order #${order.id} added to your cart`);
+    } catch (actionError) {
+      toast.error(actionError.message || 'Could not add these items to your cart');
+    }
   };
 
   const normalizeImageUrl = (url) => {
@@ -105,7 +116,7 @@ const OrdersPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#f8faf9] p-4 md:p-6 lg:p-8">
       {/* Header */}
       <div className="mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
@@ -293,9 +304,9 @@ const OrdersPage = () => {
 
               {/* Action Bar */}
               <div className="p-4 md:px-6 md:py-4 border-t border-gray-100 flex flex-wrap gap-2">
-                <button onClick={() => handleOrderAction(order.id, 'reorder')} className="px-4 py-2 text-sm font-bold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">Buy Again</button>
-                <button onClick={() => handleOrderAction(order.id, 'invoice')} className="px-4 py-2 text-sm font-bold text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">Invoice</button>
-                {order.status === 'Pending' && <button onClick={() => handleOrderAction(order.id, 'cancel')} className="px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-lg transition-colors">Cancel</button>}
+                <button onClick={() => handleBuyAgain(order)} className="px-4 py-2 text-sm font-bold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">Buy Again</button>
+                <button onClick={() => window.print()} className="px-4 py-2 text-sm font-bold text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">Print Orders Page</button>
+                {order.status === 'Pending' && <Link to="/contact" className="px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-lg transition-colors">Request Cancellation</Link>}
               </div>
             </div>
           ))

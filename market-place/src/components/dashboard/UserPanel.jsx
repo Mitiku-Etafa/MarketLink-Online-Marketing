@@ -202,7 +202,6 @@ const UserPanel = ({ user = {}, onLogout }) => {
                 <UserIcon size={18} className="text-gray-500" />
                 <span className="text-sm text-gray-700">My Profile</span>
               </button>
-              +
               <button
                 onClick={() => {
                   navigate('/dashboard/settings');

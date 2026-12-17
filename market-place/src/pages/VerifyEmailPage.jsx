@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { CheckCircle, XCircle, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, ArrowRight, Mail } from 'lucide-react';
 import authService from '../services/authService';
 
 const VerifyEmailPage = () => {
     const [searchParams] = useSearchParams();
     const token = searchParams.get('token');
+    const pendingEmail = searchParams.get('email') || '';
+    const isPending = searchParams.get('pending') === '1' && Boolean(pendingEmail);
     const [verificationStatus, setVerificationStatus] = useState('loading'); // loading, success, error
     const [verificationMessage, setVerificationMessage] = useState('Verifying your email...');
+    const [resending, setResending] = useState(false);
+    const [resendMessage, setResendMessage] = useState('');
     const verificationStarted = React.useRef(false);
     const status = token ? verificationStatus : 'error';
     const message = token
@@ -36,6 +40,33 @@ const VerifyEmailPage = () => {
 
         performVerification();
     }, [token]);
+
+    const handleResend = async () => {
+        setResending(true);
+        setResendMessage('');
+        const result = await authService.resendVerification(pendingEmail);
+        setResendMessage(result.message || 'Please check your inbox for a verification link.');
+        setResending(false);
+    };
+
+    if (isPending) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+                <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center">
+                    <Mail className="w-16 h-16 text-blue-600 mx-auto mb-5" />
+                    <h1 className="text-2xl font-bold text-gray-800 mb-2">Check your email</h1>
+                    <p className="text-gray-600 mb-2">We sent a verification link to</p>
+                    <p className="font-semibold text-gray-900 break-all">{pendingEmail}</p>
+                    <p className="text-gray-600 mt-4">Open the link in that message to verify your account before signing in.</p>
+                    {resendMessage && <p role="status" className="mt-4 text-sm text-blue-700">{resendMessage}</p>}
+                    <button type="button" onClick={handleResend} disabled={resending} className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+                        {resending ? 'Sending…' : 'Resend verification email'}
+                    </button>
+                    <Link to="/login" className="mt-4 inline-block text-blue-700 hover:underline">Return to sign in</Link>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">

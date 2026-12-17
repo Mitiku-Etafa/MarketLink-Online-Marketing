@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 const AdminLayout = ({ children }) => {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f8faf9]">
       {/* AdminLayout just wraps the AdminPage which has its own sidebar */}
       {children}
     </div>

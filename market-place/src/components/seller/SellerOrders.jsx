@@ -10,6 +10,8 @@ const SellerOrders = () => {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
   const fetchOrders = async () => {
     try {
@@ -50,8 +52,10 @@ const SellerOrders = () => {
   };
 
   const filteredOrders = orders.filter(o =>
-    o.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    o.id.toString().includes(searchTerm)
+    String(o.customerName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    String(o.id).includes(searchTerm)
+  ).filter(o =>
+    statusFilter === 'all' || String(o.status).toLowerCase() === statusFilter
   );
 
   if (loading) {
@@ -112,10 +116,7 @@ const SellerOrders = () => {
             />
           </div>
           <div className="flex gap-2">
-            <button className="flex items-center gap-2 px-4 py-2 text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors font-bold text-sm">
-              <Filter size={18} />
-              <span>Filter</span>
-            </button>
+            <label className="flex items-center gap-2 px-3 py-2 text-gray-600 bg-white border border-gray-200 rounded-lg text-sm font-bold"><Filter size={18} /><select aria-label="Filter orders by status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className="bg-transparent"><option value="all">All statuses</option>{[...new Set(orders.map(order => String(order.status).toLowerCase()))].map(status => <option key={status} value={status}>{status}</option>)}</select></label>
           </div>
         </div>
 
@@ -142,7 +143,7 @@ const SellerOrders = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex -space-x-2">
-                        {order.products.map((p, i) => (
+                        {(order.products || []).map((p, i) => (
                           <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-gray-100 overflow-hidden" title={p.name}>
                             <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" onError={(e) => e.target.src = 'https://via.placeholder.com/30'} />
                           </div>
@@ -158,7 +159,7 @@ const SellerOrders = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
+                      <button aria-label={`View order ${order.id}`} onClick={() => setSelectedOrder(order)} className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
                         <MoreVertical size={18} />
                       </button>
                     </td>
@@ -182,6 +183,7 @@ const SellerOrders = () => {
         onClose={() => setIsModalOpen(false)}
         onOrderAdded={fetchOrders}
       />
+      {selectedOrder && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onClick={() => setSelectedOrder(null)}><section role="dialog" aria-modal="true" aria-labelledby="seller-order-detail-title" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl" onClick={event => event.stopPropagation()}><h2 id="seller-order-detail-title" className="text-xl font-bold">Order #{selectedOrder.id}</h2><p className="mt-2 text-sm text-gray-600">{selectedOrder.customerName} · {selectedOrder.status}</p><p className="mt-1 text-sm">Total: ${Number(selectedOrder.sellerTotal || 0).toFixed(2)}</p><ul className="mt-4 space-y-2">{(selectedOrder.products || []).map((product, index) => <li key={product.id || index} className="text-sm">{product.name} × {product.quantity}</li>)}</ul><button type="button" onClick={() => setSelectedOrder(null)} className="mt-6 rounded-lg bg-blue-600 px-4 py-2 text-white">Close</button></section></div>}
     </div>
   );
 };

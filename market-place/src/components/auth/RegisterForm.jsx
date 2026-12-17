@@ -14,7 +14,7 @@ const RegisterForm = () => {
   });
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
-  const { register, googleLogin } = useAuth();
+  const { register } = useAuth();
 
   const navigate = useNavigate();
 
@@ -60,7 +60,7 @@ const RegisterForm = () => {
 
       if (result.success) {
         toast.success(result.message || 'Registration successful! Please check your email.');
-        setTimeout(() => navigate('/login'), 3000);
+        navigate(`/verify-email?pending=1&email=${encodeURIComponent(formData.email.trim())}`);
       } else {
         toast.error(result.message || 'Registration failed');
         setErrors({ submit: result.message });

@@ -1,131 +1,77 @@
-// src/components/admin/AdminSidebar.jsx
 import React from 'react';
-import {
-  LayoutDashboard,
-  Users,
-  Package,
-  CreditCard,
-  BarChart,
-  Settings,
-  LogOut,
-  Shield,
-  AlertCircle,
-  Tag
-} from 'lucide-react';
+import { BarChart3, CreditCard, LayoutDashboard, LogOut, Package, Settings, Shield, Tag, Users } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 
-const AdminSidebar = ({ activeTab, setActiveTab }) => {
-  const { logout } = useAuth();
+const menuItems = [
+  { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { id: 'users', label: 'Users', Icon: Users },
+  { id: 'products', label: 'Products', Icon: Package },
+  { id: 'transactions', label: 'Transactions', Icon: CreditCard },
+  { id: 'reports', label: 'Reports', Icon: BarChart3 },
+  { id: 'categories', label: 'Categories', Icon: Tag }
+];
+
+const AdminSidebar = ({ activeTab, setActiveTab, mobileOpen = false, onClose }) => {
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
+
+  const goTo = (id) => {
+    setActiveTab(id);
+    navigate(id === 'dashboard' ? '/admin' : `/admin/${id}`);
+    onClose?.();
+  };
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
-  const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
-    { id: 'users', label: 'User Management', icon: <Users size={20} /> },
-    { id: 'products', label: 'Product Approval', icon: <Package size={20} />, badge: 5 },
-    { id: 'transactions', label: 'Transactions', icon: <CreditCard size={20} /> },
-    { id: 'categories', label: 'Categories', icon: <Tag size={20} /> },
-    { id: 'reports', label: 'Reports', icon: <BarChart size={20} /> },
-    { id: 'settings', label: 'Settings', icon: <Settings size={20} /> },
-  ];
-
-  return (
-    <aside className="w-64 bg-gray-900 text-white min-h-screen flex flex-col">
-      {/* Header */}
-      <div className="p-6 border-b border-gray-800">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
-            <Shield size={24} />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold">Admin Panel</h2>
-            <p className="text-gray-400 text-sm">Administrator</p>
+  const sidebar = (
+    <aside className="flex h-full w-[272px] shrink-0 flex-col border-r border-slate-200 bg-white">
+      <Link to="/admin" onClick={onClose} className="flex h-[104px] shrink-0 items-center gap-3 border-b border-slate-100 px-7 text-slate-900">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-700 text-white"><Shield size={27} aria-hidden="true" /></span>
+        <span className="text-2xl font-bold tracking-tight">Admin panel</span>
+      </Link>
+      <nav aria-label="Admin navigation" className="flex-1 space-y-8 overflow-y-auto px-4 py-7">
+        <div>
+          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">Platform</p>
+          <div className="space-y-1.5">
+            {menuItems.map(({ id, label, Icon }) => (
+              <button key={id} type="button" onClick={() => goTo(id)} aria-current={activeTab === id ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-sm font-semibold transition-colors ${activeTab === id ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'}`}>
+                {React.createElement(Icon, { size: 20, 'aria-hidden': true })}
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
         </div>
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 p-4">
-        <ul className="space-y-2">
-          {menuItems.map((item) => (
-            <li key={item.id}>
-              <button
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all ${activeTab === item.id
-                    ? 'bg-blue-600 text-white'
-                    : 'hover:bg-gray-800 text-gray-300'
-                  }`}
-              >
-                <div className="flex items-center space-x-3">
-                  {item.icon}
-                  <span>{item.label}</span>
-                </div>
-                {item.badge && (
-                  <span className="bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {/* System Alerts */}
-        <div className="mt-8 p-4 bg-gray-800 rounded-lg">
-          <div className="flex items-center space-x-2 mb-3">
-            <AlertCircle size={18} className="text-yellow-500" />
-            <h4 className="font-medium">System Alerts</h4>
-          </div>
-          <ul className="space-y-2 text-sm text-gray-400">
-            <li className="flex items-center">
-              <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-              Server: Online
-            </li>
-            <li className="flex items-center">
-              <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-              Database: Active
-            </li>
-            <li className="flex items-center">
-              <div className="w-2 h-2 bg-yellow-500 rounded-full mr-2"></div>
-              Pending Approvals: 5
-            </li>
-          </ul>
+        <div>
+          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">System</p>
+          <button type="button" onClick={() => goTo('settings')} aria-current={activeTab === 'settings' ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-sm font-semibold transition-colors ${activeTab === 'settings' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'}`}>
+            <Settings size={20} aria-hidden="true" /><span>Settings</span>
+          </button>
         </div>
       </nav>
-
-      {/* Footer */}
-      <div className="p-4 border-t border-gray-800">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center">
-              <span className="text-white font-bold">A</span>
-            </div>
-            <div>
-              <p className="text-sm font-medium">Admin User</p>
-              <p className="text-xs text-gray-400">admin@marketplace.com</p>
-            </div>
-          </div>
+      <div className="shrink-0 border-t border-slate-200 p-5">
+        <div className="mb-4 flex min-w-0 items-center gap-3 px-2">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 font-semibold text-emerald-800">{user?.name?.trim()?.charAt(0)?.toUpperCase() || 'A'}</span>
+          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{user?.name || 'Administrator'}</span><span className="block truncate text-xs text-slate-500">{user?.email || 'Admin account'}</span></span>
         </div>
-
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-gray-800 hover:bg-red-600 rounded-lg transition"
-        >
-          <LogOut size={18} />
-          <span>Logout</span>
-        </button>
-
-        <div className="mt-4 text-center text-xs text-gray-500">
-          <p>MarketPlace Admin v1.0</p>
-          <p className="mt-1">© {new Date().getFullYear()}</p>
-        </div>
+        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold text-red-700 transition hover:bg-red-50"><LogOut size={20} aria-hidden="true" />Sign out</button>
       </div>
     </aside>
+  );
+
+  return (
+    <>
+      <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{sidebar}</div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[60] lg:hidden">
+          <button type="button" aria-label="Close admin navigation" onClick={onClose} className="absolute inset-0 bg-slate-950/40" />
+          <div className="relative h-full w-[min(86vw,320px)] shadow-2xl">{sidebar}</div>
+        </div>
+      )}
+    </>
   );
 };
 

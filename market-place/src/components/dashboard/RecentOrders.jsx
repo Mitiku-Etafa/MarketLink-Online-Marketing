@@ -34,14 +34,14 @@ const RecentOrders = () => {
   if (loading) return <p className="p-8 text-center text-gray-500">Loading recent orders…</p>;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-100 bg-white">
-      <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/30 p-6">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between gap-4 border-b border-slate-100 p-5 sm:p-6">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Recent Orders</h2>
-          <p className="text-sm text-gray-500">Latest orders recorded for this account</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Recent orders</h2>
+          <p className="mt-1 text-slate-500">Latest activity from your account</p>
         </div>
-        <button type="button" onClick={() => navigate('/dashboard/orders')} className="text-sm font-bold text-blue-600 hover:underline">
-          View Order History
+        <button type="button" onClick={() => navigate('/dashboard/orders')} className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-900">
+          View all orders
         </button>
       </div>
       {error ? (
@@ -51,12 +51,12 @@ const RecentOrders = () => {
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-100">
-            <thead className="bg-gray-50/50">
+          <thead className="bg-white">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Order</th>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Date</th>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Amount</th>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase text-gray-500">Status</th>
+                <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">Order</th>
+                <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">Date</th>
+                <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">Status</th>
+                <th className="px-6 py-4 text-right text-sm font-medium text-slate-500">Total</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
@@ -65,11 +65,11 @@ const RecentOrders = () => {
                   ? Number(order.sellerTotal || 0)
                   : Number(order.total_amount || 0);
                 return (
-                  <tr key={order.id}>
-                    <td className="px-6 py-4 font-semibold text-gray-900">#ORD-{order.id}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{new Date(order.created_at).toLocaleDateString()}</td>
-                    <td className="px-6 py-4 font-semibold text-gray-900">${amount.toFixed(2)}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{order.status}</td>
+                  <tr key={order.id} className="border-t border-slate-100">
+                    <td className="px-6 py-5 font-semibold text-slate-900">#{order.id}</td>
+                    <td className="px-6 py-5 text-slate-600">{new Date(order.created_at).toLocaleDateString()}</td>
+                    <td className="px-6 py-5"><span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium capitalize text-emerald-800">{order.status}</span></td>
+                    <td className="px-6 py-5 text-right font-semibold text-slate-900">ETB {amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
                   </tr>
                 );
               })}

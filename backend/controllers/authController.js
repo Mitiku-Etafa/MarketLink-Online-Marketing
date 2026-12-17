@@ -70,7 +70,8 @@ const registerUser = async (req, res) => {
         const userId = result.insertId;
 
         // Send verification email
-        const verificationUrl = `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/auth/verify-email/${verificationToken}`;
+        const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+        const verificationUrl = `${frontendUrl}/verify-email?token=${encodeURIComponent(verificationToken)}`;
 
         const message = `Please verify your email by clicking the link: ${verificationUrl}`;
         const html = `
@@ -93,7 +94,8 @@ const registerUser = async (req, res) => {
         } catch (emailError) {
             console.error('Email sending failed (non-critical):', emailError);
             res.status(201).json({
-                message: 'Registration successful! However, we could not send a verification email. Please contact support.',
+                message: 'Your account was created, but we could not send the verification email. You can request another link from the verification page.',
+                verificationEmailSent: false,
                 success: true
             });
         }
@@ -112,7 +114,7 @@ const verifyEmail = async (req, res) => {
         const [users] = await db.query('SELECT * FROM users WHERE verification_token = ?', [token]);
 
         if (users.length === 0) {
-            return res.redirect(`${process.env.FRONTEND_URL}/login?verified=false&message=invalid_token`);
+            return res.status(400).json({ success: false, message: 'This verification link is invalid or has already been used.' });
         }
 
         const user = users[0];
@@ -121,10 +123,40 @@ const verifyEmail = async (req, res) => {
             [user.id]
         );
 
-        res.redirect(`${process.env.FRONTEND_URL}/login?verified=true`);
+        res.json({ success: true, message: 'Your email has been verified. You can now sign in.' });
     } catch (error) {
         console.error(error);
-        res.redirect(`${process.env.FRONTEND_URL}/login?verified=false&message=server_error`);
+        res.status(500).json({ success: false, message: 'We could not verify your email right now. Please try again.' });
+    }
+};
+
+// @desc    Resend an account verification email
+// @route   POST /api/auth/resend-verification
+const resendVerificationEmail = async (req, res) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+
+    try {
+        const [users] = await db.query('SELECT id, email, is_verified FROM users WHERE email = ?', [email]);
+        const user = users[0];
+        if (user && !user.is_verified) {
+            const token = crypto.randomBytes(32).toString('hex');
+            await db.query('UPDATE users SET verification_token = ? WHERE id = ?', [token, user.id]);
+            const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+            const verificationUrl = `${frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
+            await sendEmail({
+                email: user.email,
+                subject: 'MarketLink - Verify your email',
+                message: `Verify your MarketLink account: ${verificationUrl}`,
+                html: `<h1>Email Verification</h1><p>Use the link below to verify your email address:</p><a href="${verificationUrl}">Verify Email</a>`
+            });
+        }
+        return res.json({ success: true, message: 'If this email has an unverified account, a new verification link has been sent.' });
+    } catch (error) {
+        console.error('Could not resend verification email:', error);
+        return res.status(503).json({ success: false, message: 'We could not send a verification email right now. Please try again later.' });
     }
 };
 
@@ -582,6 +614,7 @@ module.exports = {
     registerUser,
     loginUser,
     verifyEmail,
+    resendVerificationEmail,
     googleAuth,
 
     getUserProfile,

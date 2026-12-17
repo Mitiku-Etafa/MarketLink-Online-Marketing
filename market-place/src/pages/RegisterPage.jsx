@@ -83,11 +83,6 @@ const RegisterPageContent = () => {
     }, 1500);
   };
 
-  const handleSocialLogin = (provider) => {
-    // This function can be used for other custom flows if needed
-    // Currently Apple uses handleMockLogin directly
-  };
-
   const accountTypes = [
     { id: 'buyer', title: 'Buyer', icon: '🛒', description: 'Shop for products and services' },
     { id: 'seller', title: 'Seller', icon: '🏪', description: 'Sell products and grow your business' },
@@ -172,10 +167,7 @@ const RegisterPageContent = () => {
 
       if (result.success) {
         toast.success(result.message || 'Account created! Please check your email to verify your account.');
-        // Redirect to login after a longer delay so they can read the message
-        setTimeout(() => {
-          navigate('/login');
-        }, 5000);
+        navigate(`/verify-email?pending=1&email=${encodeURIComponent(formData.email.trim())}`);
       } else {
         toast.error(result.message || 'Registration failed');
         setErrors({ submit: result.message });
@@ -218,12 +210,6 @@ const RegisterPageContent = () => {
 
   const pwdStrength = getPasswordStrengthInfo(formData.password);
   const strengthLabelColor = getStrengthLabelColor(pwdStrength.label);
-
-  const socialLoginButtons = [
-
-    { id: 'google', label: 'Google', icon: 'G', color: 'text-red-500' },
-    { id: 'apple', label: 'Apple', icon: 'A', color: 'text-black' },
-  ];
 
   const benefits = [
     { icon: '🛡️', title: 'Secure Transactions', desc: 'Protected payments and data encryption' },

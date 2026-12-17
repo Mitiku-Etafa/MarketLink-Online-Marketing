@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { Lock, Bell, Shield, Eye, EyeOff } from 'lucide-react';
 
 const SellerSettings = () => {
     const { user } = useAuth();
+    const navigate = useNavigate();
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [passwords, setPasswords] = useState({
@@ -15,16 +17,8 @@ const SellerSettings = () => {
 
     const handlePasswordChange = async (e) => {
         e.preventDefault();
-        if (passwords.new !== passwords.confirm) {
-            return toast.error("Passwords do not match");
-        }
-        setLoading(true);
-        // Simulation of password update
-        setTimeout(() => {
-            toast.success("Password updated successfully");
-            setPasswords({ current: '', new: '', confirm: '' });
-            setLoading(false);
-        }, 1500);
+        toast('Password changes require the verified reset flow.');
+        navigate('/forgot-password', { state: { email: user?.email || '' } });
     };
 
     return (
@@ -94,7 +88,7 @@ const SellerSettings = () => {
                                     disabled={loading}
                                     className="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 disabled:opacity-50"
                                 >
-                                    {loading ? "Updating..." : "Update Password"}
+                                    {loading ? "Opening reset flow..." : "Continue to Password Reset"}
                                 </button>
                             </div>
                         </form>

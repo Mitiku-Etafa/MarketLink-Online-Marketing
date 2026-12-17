@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 
 const TransactionLog = () => {
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
   const transactions = [
     { id: 'TX001', user: 'john@email.com', type: 'Purchase', amount: 89.99, status: 'Completed', date: '2024-01-15 14:30' },
     { id: 'TX002', user: 'sarah@email.com', type: 'Refund', amount: -45.50, status: 'Processed', date: '2024-01-15 11:15' },
@@ -11,6 +13,21 @@ const TransactionLog = () => {
     { id: 'TX007', user: 'alex@email.com', type: 'Purchase', amount: 199.99, status: 'Completed', date: '2024-01-12 22:30' },
     { id: 'TX008', user: 'tina@email.com', type: 'Refund', amount: -79.99, status: 'Processed', date: '2024-01-12 15:40' },
   ];
+
+  const visibleTransactions = useMemo(() => statusFilter === 'all'
+    ? transactions
+    : transactions.filter(tx => tx.status.toLowerCase() === statusFilter), [statusFilter]);
+
+  const exportTransactions = () => {
+    const rows = [['ID', 'User', 'Type', 'Amount', 'Status', 'Date'], ...visibleTransactions.map(tx => [tx.id, tx.user, tx.type, tx.amount, tx.status, tx.date])];
+    const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'transactions.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
 
   const getStatusColor = (status) => {
     switch(status) {
@@ -32,12 +49,12 @@ const TransactionLog = () => {
         <div className="flex justify-between items-center">
           <h3 className="text-xl font-bold text-gray-900">Transaction Log</h3>
           <div className="flex space-x-2">
-            <button className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">
+            <button onClick={exportTransactions} className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">
               Export
             </button>
-            <button className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">
-              Filter
-            </button>
+            <select aria-label="Filter transactions by status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">
+              <option value="all">All statuses</option><option value="completed">Completed</option><option value="processed">Processed</option><option value="pending">Pending</option><option value="failed">Failed</option>
+            </select>
           </div>
         </div>
       </div>
@@ -56,7 +73,7 @@ const TransactionLog = () => {
             </tr>
           </thead>
           <tbody>
-            {transactions.map((tx) => (
+            {visibleTransactions.map((tx) => (
               <tr key={tx.id} className="border-b border-gray-100 hover:bg-gray-50">
                 <td className="py-4 px-4 font-mono text-sm text-gray-900">{tx.id}</td>
                 <td className="py-4 px-4 text-gray-600">{tx.user}</td>
@@ -81,7 +98,7 @@ const TransactionLog = () => {
                 </td>
                 <td className="py-4 px-4 text-gray-500 text-sm">{tx.date}</td>
                 <td className="py-4 px-4">
-                  <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                  <button onClick={() => setSelectedTransaction(tx)} className="text-blue-600 hover:text-blue-800 text-sm font-medium">
                     View Details
                   </button>
                 </td>
@@ -91,32 +108,8 @@ const TransactionLog = () => {
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className="p-4 border-t border-gray-200">
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-700">
-            Showing <span className="font-medium">1</span> to <span className="font-medium">8</span> of{' '}
-            <span className="font-medium">256</span> transactions
-          </div>
-          <div className="flex space-x-2">
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
-              Previous
-            </button>
-            <button className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">
-              1
-            </button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
-              2
-            </button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
-              3
-            </button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
-              Next
-            </button>
-          </div>
-        </div>
-      </div>
+      <div className="border-t border-gray-200 p-4 text-sm text-gray-700">Showing {visibleTransactions.length} of {transactions.length} sample transactions</div>
+      {selectedTransaction && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onClick={() => setSelectedTransaction(null)}><section role="dialog" aria-modal="true" aria-labelledby="transaction-detail-title" className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl" onClick={event => event.stopPropagation()}><h4 id="transaction-detail-title" className="text-lg font-bold">Transaction {selectedTransaction.id}</h4><p className="mt-3 text-sm">{selectedTransaction.type} for {selectedTransaction.user}</p><p className="mt-1 text-sm">Amount: ${Math.abs(selectedTransaction.amount).toFixed(2)} · {selectedTransaction.status}</p><p className="mt-1 text-sm">{selectedTransaction.date}</p><button type="button" onClick={() => setSelectedTransaction(null)} className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-white">Close</button></section></div>}
     </div>
   );
 };

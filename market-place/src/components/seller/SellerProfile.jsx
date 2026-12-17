@@ -6,28 +6,31 @@ import { Store, Mail, Phone, MapPin, Camera, Save, RefreshCcw } from "lucide-rea
 
 const SellerProfile = () => {
   const { user, updateProfile } = useAuth();
+  const avatarInput = React.useRef(null);
+  const [avatarPreview, setAvatarPreview] = useState(user?.avatar || '');
   const [loading, setLoading] = useState(false);
-  const [profileData, setProfileData] = useState({
-    storeName: user?.storeName || "My Awesome Store",
-    description: user?.description || "Providing the best products for our customers.",
-    category: user?.category || "Electronics",
+  const [profileData, setProfileData] = useState(() => {
+    let savedStore = {};
+    try { savedStore = JSON.parse(localStorage.getItem(`seller-store-profile-${user?.id}`) || '{}'); } catch { /* Use account defaults if saved data is invalid. */ }
+    return {
+    storeName: savedStore.storeName || user?.storeName || "My Awesome Store",
+    description: savedStore.description || user?.description || "Providing the best products for our customers.",
+    category: savedStore.category || user?.category || "Electronics",
     email: user?.email || "seller@example.com",
     phone: user?.phone || "+1 (555) 000-0000",
     address: user?.address || "123 Business Way, Tech City"
+    };
   });
 
   const handleSave = async () => {
     setLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      if (updateProfile) {
-        await updateProfile(profileData);
-      }
+      const result = await updateProfile({ name: user?.name || '', phone: profileData.phone, address: profileData.address, bio: profileData.description });
+      if (!result?.success) throw new Error(result?.message || 'Unable to save account details');
+      localStorage.setItem(`seller-store-profile-${user?.id}`, JSON.stringify({ storeName: profileData.storeName, description: profileData.description, category: profileData.category }));
       toast.success("Profile updated successfully!");
     } catch (error) {
-      toast.error("Failed to update profile");
+      toast.error(error.message || "Failed to update profile");
     } finally {
       setLoading(false);
     }
@@ -42,7 +45,7 @@ const SellerProfile = () => {
         </div>
         <div className="flex justify-center md:justify-end gap-3">
           <Link
-            to={`/store/${user?.name?.toLowerCase() || 'seller'}`}
+            to={`/store/${user?.id || 'seller'}`}
             target="_blank"
             className="flex items-center gap-2 px-6 py-3 bg-indigo-50 text-indigo-600 rounded-xl font-bold hover:bg-indigo-100 transition-all border border-indigo-100"
           >
@@ -154,14 +157,22 @@ const SellerProfile = () => {
         <div className="space-y-6">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
             <div className="relative inline-block mx-auto mb-4 group">
+              <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={event => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                if (file.size > 2 * 1024 * 1024) { toast.error('Choose an image smaller than 2 MB'); return; }
+                const reader = new FileReader();
+                reader.onload = () => setAvatarPreview(String(reader.result));
+                reader.readAsDataURL(file);
+              }} />
               <div className="w-32 h-32 rounded-full bg-blue-100 border-4 border-white shadow-md flex items-center justify-center overflow-hidden">
-                {user?.avatar ? (
-                  <img src={user.avatar} alt="logo" className="w-full h-full object-cover" />
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt="Store profile" className="w-full h-full object-cover" />
                 ) : (
                   <Store size={48} className="text-blue-500" />
                 )}
               </div>
-              <button className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0">
+              <button type="button" aria-label="Choose store profile image" onClick={() => avatarInput.current?.click()} className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0">
                 <Camera size={16} />
               </button>
             </div>
@@ -193,9 +204,9 @@ const SellerProfile = () => {
               <p className="text-indigo-100 text-sm leading-relaxed mb-4">
                 Stores with detailed descriptions and professional logos see 40% more conversion.
               </p>
-              <button className="text-xs font-bold uppercase tracking-wider bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition-all">
+              <Link to="/help" className="inline-block text-xs font-bold uppercase tracking-wider bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition-all">
                 Learn More
-              </button>
+              </Link>
             </div>
             <div className="absolute top-0 right-0 -translate-y-4 translate-x-4 opacity-10">
               <Store size={120} />

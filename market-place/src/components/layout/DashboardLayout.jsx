@@ -1,194 +1,94 @@
-﻿import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Home,
-  ShoppingBag,
-  Heart,
-  Settings,
-  User,
-  BarChart3,
-  FileText
-} from 'lucide-react';
 import PropTypes from 'prop-types';
+import { BarChart3, FileText, Heart, LayoutDashboard, LogOut, Settings, ShoppingBag, Store, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
-import UserPanel from '../dashboard/UserPanel';
-import { toast } from 'react-hot-toast';
+import DashboardHeader from '../dashboard/DashboardHeader';
+
+const mainLinks = [
+  { label: 'Dashboard', to: '/dashboard', Icon: LayoutDashboard },
+  { label: 'Orders', to: '/dashboard/orders', Icon: ShoppingBag },
+  { label: 'Wishlist', to: '/dashboard/wishlist', Icon: Heart }
+];
+const accountLinks = [
+  { label: 'Profile', to: '/dashboard/profile', Icon: UserRound },
+  { label: 'Settings', to: '/dashboard/settings', Icon: Settings }
+];
+const insightLinks = [
+  { label: 'Analytics', to: '/dashboard/analytics', Icon: BarChart3 },
+  { label: 'Reports', to: '/dashboard/reports', Icon: FileText }
+];
 
 const DashboardLayout = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
-
-  const isActive = (path) => {
-    return location.pathname === path;
-  };
+  const { logout } = useAuth();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const handleLogout = () => {
-    try {
-      logout();
-      navigate('/login', { replace: true });
-    } catch (error) {
-      console.error('Logout error:', error);
-      navigate('/login', { replace: true });
-    }
+    logout();
+    navigate('/login', { replace: true });
   };
 
+  const renderLinks = (links) => links.map(({ label, to, Icon: ICON }) => {
+    const active = to === '/dashboard'
+      ? location.pathname.replace(/\/+$/, '') === to
+      : location.pathname === to || location.pathname.startsWith(`${to}/`);
+    return (
+      <Link key={to} to={to} onClick={() => setMobileNavOpen(false)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm font-semibold transition-colors ${active ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'}`}>
+        {React.createElement(ICON, { size: 20, 'aria-hidden': true })}
+        <span>{label}</span>
+      </Link>
+    );
+  });
+
+  const sidebarContent = (
+    <>
+      <Link to="/" onClick={() => setMobileNavOpen(false)} className="flex h-[104px] shrink-0 items-center gap-3 border-b border-slate-100 px-7 text-slate-900">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-700 text-white"><Store size={27} aria-hidden="true" /></span>
+        <span className="text-2xl font-bold tracking-tight">Marketplace</span>
+      </Link>
+      <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7" aria-label="Buyer dashboard navigation">
+        <div>
+          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">Main menu</p>
+          <div className="space-y-1.5">{renderLinks(mainLinks)}</div>
+        </div>
+        <div>
+          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">Account</p>
+          <div className="space-y-1.5">{renderLinks(accountLinks)}</div>
+        </div>
+        <div>
+          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">Insights</p>
+          <div className="space-y-1.5">{renderLinks(insightLinks)}</div>
+        </div>
+      </nav>
+      <div className="shrink-0 border-t border-slate-200 p-5">
+        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold text-red-700 transition hover:bg-red-50">
+          <LogOut size={20} aria-hidden="true" />
+          Sign out
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar - Hidden on mobile, visible on desktop */}
-      <aside className="hidden lg:block w-70 bg-white shadow-lg border-r relative z-20">
-        <div className="p-6 border-b">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold">MP</span>
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-gray-800">Dashboard</h2>
-              <p className="text-gray-500 text-sm mt-1">MarketPlace Panel</p>
-            </div>
-          </div>
-        </div>
-
-        <nav className="p-4 space-y-1">
-          <Link
-            to="/dashboard"
-            className={`
-              flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200
-              ${isActive('/dashboard')
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 translate-x-1'
-                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-              }
-            `}
-          >
-            <Home size={20} />
-            <span className="font-medium">Overview</span>
-          </Link>
-
-          <Link
-            to="/dashboard/analytics"
-            className={`
-              flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200
-              ${isActive('/dashboard/analytics')
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 translate-x-1'
-                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-              }
-            `}
-          >
-            <BarChart3 size={20} />
-            <span className="font-medium">Analytics</span>
-          </Link>
-
-          <Link
-            to="/dashboard/reports"
-            className={`
-              flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200
-              ${isActive('/dashboard/reports')
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 translate-x-1'
-                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-              }
-            `}
-          >
-            <FileText size={20} />
-            <span className="font-medium">Reports</span>
-          </Link>
-
-          <Link
-            to="/dashboard/orders"
-            className={`
-              flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200
-              ${isActive('/dashboard/orders')
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 translate-x-1'
-                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-              }
-            `}
-          >
-            <ShoppingBag size={20} />
-            <span className="font-medium">My Orders</span>
-          </Link>
-
-          <Link
-            to="/dashboard/wishlist"
-            className={`
-              flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200
-              ${isActive('/dashboard/wishlist')
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 translate-x-1'
-                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-              }
-            `}
-          >
-            <Heart size={20} />
-            <span className="font-medium">Wishlist</span>
-          </Link>
-
-          <div className="pt-4 pb-2">
-            <p className="px-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Account</p>
-          </div>
-
-          <Link
-            to="/dashboard/profile"
-            className={`
-              flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200
-              ${isActive('/dashboard/profile')
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 translate-x-1'
-                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-              }
-            `}
-          >
-            <User size={20} />
-            <span className="font-medium">My Profile</span>
-          </Link>
-
-          <Link
-            to="/dashboard/settings"
-            className={`
-              flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200
-              ${isActive('/dashboard/settings')
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 translate-x-1'
-                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
-              }
-            `}
-          >
-            <Settings size={20} />
-            <span className="font-medium">Settings</span>
-          </Link>
-        </nav>
-
-        {/* Sidebar Footer */}
-        <div className="absolute bottom-6 left-6 right-6">
-          <div className="bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl p-4 text-white shadow-lg">
-            <p className="text-xs font-bold uppercase tracking-wider mb-1 opacity-80">MarketPlace Pro</p>
-            <p className="text-sm">Enjoy premium features and support.</p>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#f8faf9] lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+        {sidebarContent}
       </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Navigation Bar - PERSISTENT across all dashboard pages */}
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 relative z-40 shadow-sm">
-          <div className="lg:hidden flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">MP</span>
-            </div>
-            <h2 className="font-bold text-gray-800">MarketPlace</h2>
-          </div>
-          <div className="hidden lg:block">
-            <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wider">
-              {location.pathname.replace('/dashboard', '').replace('/', '') || 'Overview'}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <UserPanel
-              user={user}
-              onLogout={handleLogout}
-            />
-          </div>
-        </header>
-
-        <main className="flex-1 overflow-y-auto bg-gray-50/50">
-          {children}
-        </main>
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-[60] lg:hidden">
+          <button type="button" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} className="absolute inset-0 bg-slate-950/40" />
+          <aside className="relative flex h-full w-[min(86vw,320px)] flex-col bg-white shadow-2xl">{sidebarContent}</aside>
+        </div>
+      )}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <DashboardHeader
+          onMenuToggle={() => setMobileNavOpen(open => !open)}
+          menuOpen={mobileNavOpen}
+          onSearch={(query) => navigate(`/products?q=${encodeURIComponent(query)}`)}
+        />
+        <main className="flex-1 bg-[#f8faf9]">{children}</main>
       </div>
     </div>
   );

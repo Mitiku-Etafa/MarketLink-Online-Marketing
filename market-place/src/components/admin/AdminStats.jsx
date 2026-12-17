@@ -1,41 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { TrendingUp, ShoppingBag, Users, Package, Clock, CheckCircle } from 'lucide-react';
+import React from 'react';
 
 const AdminStats = ({ statsData, loading }) => {
   if (loading) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {[1, 2, 3, 4].map(i => (
-          <div key={i} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 animate-pulse h-32" />
-        ))}
-      </div>
-    );
+    return <div aria-label="Loading platform metrics" className="grid grid-cols-2 animate-pulse divide-x divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white lg:grid-cols-4 lg:divide-y-0">{[1, 2, 3, 4].map(item => <div key={item} className="h-32 bg-slate-50" />)}</div>;
   }
 
   const stats = [
-    { label: 'Total Users', value: statsData?.totalUsers || '0', change: '+12%', icon: <Users className="text-blue-600" />, color: 'bg-blue-50' },
-    { label: 'Platform Revenue', value: `$${statsData?.totalRevenue || '0'}`, change: '+8%', icon: <TrendingUp className="text-green-600" />, color: 'bg-green-50' },
-    { label: 'Orders Processed', value: statsData?.totalOrders || '0', change: '+23%', icon: <ShoppingBag className="text-purple-600" />, color: 'bg-purple-50' },
-    { label: 'Active Listings', value: statsData?.totalProducts || '0', change: '+15%', icon: <Package className="text-orange-600" />, color: 'bg-orange-50' },
+    { label: 'Total users', value: Number(statsData?.totalUsers || 0).toLocaleString(), detail: 'Registered accounts' },
+    { label: 'Active sellers', value: Number(statsData?.activeSellers || 0).toLocaleString(), detail: 'With listed products' },
+    { label: 'Products', value: Number(statsData?.totalProducts || 0).toLocaleString(), detail: 'Across the marketplace' },
+    { label: 'Platform revenue', value: `ETB ${Number(statsData?.totalRevenue || 0).toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })}`, detail: 'From recorded orders' }
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {stats.map((stat, index) => (
-        <div key={index} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between mb-4">
-            <div className={`p-3 rounded-xl ${stat.color}`}>
-              {stat.icon}
-            </div>
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Growth {stat.change}</span>
-          </div>
-          <div>
-            <p className="text-2xl font-black text-gray-900">{stat.value}</p>
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-tighter mt-1">{stat.label}</p>
-          </div>
-        </div>
-      ))}
-    </div>
+    <section aria-label="Platform metrics" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 lg:grid-cols-4 lg:divide-y-0">
+        {stats.map(({ label, value, detail }) => (
+          <article key={label} className="min-w-0 p-5 sm:p-6">
+            <p className="truncate text-sm font-medium text-slate-500 sm:text-base">{label}</p>
+            <p className="mt-2 truncate text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{value}</p>
+            <p className="mt-2 text-sm text-slate-500">{detail}</p>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 };
 

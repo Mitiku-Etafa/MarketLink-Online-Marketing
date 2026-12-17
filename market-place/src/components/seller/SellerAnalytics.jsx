@@ -6,6 +6,15 @@ const SellerAnalytics = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const exportStats = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(stats || {}, null, 2)], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'seller-analytics.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   useEffect(() => {
     const fetchStats = async () => {
       try {
@@ -23,14 +32,14 @@ const SellerAnalytics = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#f8faf9]">
         <LoadingSpinner />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#f8faf9] p-4 md:p-6 lg:p-8">
       <div className="mb-6 md:mb-8">
         <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Shop Analytics</h1>
         <p className="text-gray-600 mt-2">Real-time performance of your products</p>
@@ -82,7 +91,7 @@ const SellerAnalytics = () => {
             </svg>
           </div>
           <p className="text-gray-500 font-medium max-w-sm mx-auto">This section will visualize your sales trends as your shop grows with more orders.</p>
-          <button className="mt-8 px-8 py-3 bg-blue-600 text-white font-black rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-100">
+          <button type="button" onClick={exportStats} className="mt-8 px-8 py-3 bg-blue-600 text-white font-black rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-100">
             Export JSON Data
           </button>
         </div>

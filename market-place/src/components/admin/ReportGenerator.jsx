@@ -4,6 +4,9 @@ const ReportGenerator = () => {
   const [reportType, setReportType] = useState('sales');
   const [dateRange, setDateRange] = useState('week');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [exportFormat, setExportFormat] = useState('csv');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
 
   const reportTypes = [
     { id: 'sales', label: 'Sales Report', icon: '💰' },
@@ -23,10 +26,17 @@ const ReportGenerator = () => {
 
   const handleGenerate = () => {
     setIsGenerating(true);
-    setTimeout(() => {
-      setIsGenerating(false);
-      alert(`Report generated: ${reportType} for ${dateRange}`);
-    }, 2000);
+    const values = { reportType, dateRange, startDate: customStart, endDate: customEnd, generatedAt: new Date().toISOString() };
+    const contents = exportFormat === 'json'
+      ? JSON.stringify(values, null, 2)
+      : `Report Type,Date Range,Start Date,End Date,Generated At\n${values.reportType},${values.dateRange},${values.startDate},${values.endDate},${values.generatedAt}`;
+    const url = URL.createObjectURL(new Blob([contents], { type: exportFormat === 'json' ? 'application/json' : 'text/csv' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `admin-${reportType}-report.${exportFormat}`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setIsGenerating(false);
   };
 
   return (
@@ -88,6 +98,8 @@ const ReportGenerator = () => {
               </label>
               <input
                 type="date"
+                value={customStart}
+                onChange={event => setCustomStart(event.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md"
               />
             </div>
@@ -97,6 +109,8 @@ const ReportGenerator = () => {
               </label>
               <input
                 type="date"
+                value={customEnd}
+                onChange={event => setCustomEnd(event.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md"
               />
             </div>
@@ -110,16 +124,12 @@ const ReportGenerator = () => {
           </label>
           <div className="flex space-x-4">
             <label className="inline-flex items-center">
-              <input type="radio" name="format" defaultChecked className="text-blue-600" />
-              <span className="ml-2">PDF</span>
-            </label>
-            <label className="inline-flex items-center">
-              <input type="radio" name="format" className="text-blue-600" />
-              <span className="ml-2">Excel</span>
-            </label>
-            <label className="inline-flex items-center">
-              <input type="radio" name="format" className="text-blue-600" />
+              <input type="radio" name="format" value="csv" checked={exportFormat === 'csv'} onChange={() => setExportFormat('csv')} className="text-blue-600" />
               <span className="ml-2">CSV</span>
+            </label>
+            <label className="inline-flex items-center">
+              <input type="radio" name="format" value="json" checked={exportFormat === 'json'} onChange={() => setExportFormat('json')} className="text-blue-600" />
+              <span className="ml-2">JSON</span>
             </label>
           </div>
         </div>

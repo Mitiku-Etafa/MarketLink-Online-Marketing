@@ -37,6 +37,18 @@ const authService = {
         }
     },
 
+    resendVerification: async (email) => {
+        try {
+            const response = await axiosInstance.post('/auth/resend-verification', { email });
+            return response.data;
+        } catch (error) {
+            return {
+                success: false,
+                message: error.response?.data?.message || 'Could not resend the verification email'
+            };
+        }
+    },
+
     googleLogin: async (data) => {
         try {
             const response = await axiosInstance.post('/auth/google', data);

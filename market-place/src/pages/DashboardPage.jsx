@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Heart, Package, Settings, UserRound } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
-import DashboardHeader from '../components/dashboard/DashboardHeader';
 import WelcomeBanner from '../components/dashboard/WelcomeBanner';
 import DashboardStats from '../components/dashboard/DashboardStats';
 import RecentOrders from '../components/dashboard/RecentOrders';
@@ -10,44 +10,26 @@ import TopProducts from '../components/dashboard/TopProducts';
 
 const DashboardPage = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('overview');
-
-  const handleSearch = (query) => {
-    const trimmedQuery = query.trim();
-    if (trimmedQuery) navigate(`/products?q=${encodeURIComponent(trimmedQuery)}`);
-  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50/30">
-      <div className="relative z-30">
-        <DashboardHeader
-          title="Overview"
-          subtitle="Marketplace account overview"
-          activeTab={activeTab}
-          onTabChange={(tabId) => {
-            setActiveTab(tabId);
-            if (tabId === 'overview') navigate('/dashboard');
-            else navigate(`/dashboard/${tabId}`);
-          }}
-          onSearch={handleSearch}
-        />
-      </div>
-
-      <main className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6">
+    <div className="min-h-screen bg-[#f8faf9]">
+      <main className="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-6 sm:pt-7 lg:px-8">
         <WelcomeBanner userName={user?.name || 'User'} userRole={user?.role || 'user'} showActions={false} />
-        <div className="mb-8 rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <DashboardStats />
         </div>
 
-        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-[1.25fr_0.9fr]">
           <SalesChart />
-          <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-            <header className="border-b border-gray-100 p-6">
-              <h2 className="text-xl font-bold text-gray-900">
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <header className="flex items-start justify-between gap-4 p-5 sm:p-6">
+              <div>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                 {user?.role === 'seller' || user?.role === 'both' ? 'Top Products' : 'Products in Your Orders'}
               </h2>
-              <p className="text-sm text-gray-600">Calculated from recorded order items</p>
+              <p className="mt-1 text-slate-500">Calculated from recorded order items</p>
+              </div>
+              <Link to={user?.role === 'seller' || user?.role === 'both' ? '/seller/products' : '/products'} className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-900">View all</Link>
             </header>
             <TopProducts />
           </section>
@@ -57,19 +39,18 @@ const DashboardPage = () => {
           <RecentOrders />
         </div>
 
-        <nav aria-label="Dashboard shortcuts" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Link to="/dashboard/profile" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
-            Profile
-          </Link>
-          <Link to="/dashboard/orders" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
-            Orders
-          </Link>
-          <Link to="/dashboard/wishlist" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
-            Wishlist
-          </Link>
-          <Link to="/dashboard/settings" className="rounded-xl border border-gray-200 bg-white p-4 text-center font-medium text-gray-800 hover:border-blue-300 hover:text-blue-700">
-            Settings
-          </Link>
+        <nav aria-label="Dashboard shortcuts" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { to: '/dashboard/profile', label: 'Profile', description: 'Your account details', Icon: UserRound },
+            { to: '/dashboard/orders', label: 'Orders', description: 'Track your purchases', Icon: Package },
+            { to: '/dashboard/wishlist', label: 'Wishlist', description: 'Your saved items', Icon: Heart },
+            { to: '/dashboard/settings', label: 'Settings', description: 'Account and alerts', Icon: Settings }
+          ].map(({ to, label, description, Icon: ICON }) => (
+            <Link key={to} to={to} className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-emerald-200 hover:shadow-sm sm:p-5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">{React.createElement(ICON, { className: 'h-5 w-5', 'aria-hidden': true })}</span>
+              <span><span className="block font-semibold text-slate-900">{label}</span><span className="mt-0.5 block text-sm text-slate-500">{description}</span></span>
+            </Link>
+          ))}
         </nav>
       </main>
     </div>

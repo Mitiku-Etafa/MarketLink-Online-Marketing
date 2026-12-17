@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { registerUser, loginUser, verifyEmail, googleAuth, getUserProfile, updateUserProfile, getAllUsers, updateUserRole, deleteUser, switchToSeller, forgotPassword, verifyResetCode, resetPassword } = require('../controllers/authController');
+const { registerUser, loginUser, verifyEmail, resendVerificationEmail, googleAuth, getUserProfile, updateUserProfile, getAllUsers, updateUserRole, deleteUser, switchToSeller, forgotPassword, verifyResetCode, resetPassword } = require('../controllers/authController');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 router.post('/register', registerUser);
@@ -9,6 +9,7 @@ router.post('/google', googleAuth);
 
 router.post('/switch-to-seller', protect, switchToSeller);
 router.get('/verify-email/:token', verifyEmail);
+router.post('/resend-verification', resendVerificationEmail);
 
 // Password reset
 router.post('/forgot-password', forgotPassword);

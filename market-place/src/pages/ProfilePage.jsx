@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { useCart } from '../context/useCart';
 import orderService from '../services/orderService';
@@ -17,6 +17,8 @@ import {
 
 const ProfilePage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const dashboardBase = location.pathname.startsWith('/dashboard') ? '/dashboard' : '';
   const { user, updateProfile, logout, switchToSeller } = useAuth();
   const { savedItems = [] } = useCart();
   const [isEditing, setIsEditing] = useState(false);
@@ -150,7 +152,7 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
+    <div className="min-h-screen bg-[#f8faf9]">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-6">
@@ -529,7 +531,7 @@ const ProfilePage = () => {
                               <p className="text-sm text-gray-600">{order.products?.reduce((count, item) => count + Number(item.quantity || 0), 0) || 0} items</p>
                             </div>
                           </div>
-                          <Link to="/orders" className="mt-5 inline-block text-sm font-semibold text-blue-600 hover:underline">
+                          <Link to={`${dashboardBase}/orders`} className="mt-5 inline-block text-sm font-semibold text-blue-600 hover:underline">
                             View order details
                           </Link>
                         </div>
@@ -597,7 +599,7 @@ const ProfilePage = () => {
                 ))}
               </div>
 
-              <Link to="/wishlist" className="mt-6 block w-full rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium hover:bg-gray-50">
+              <Link to={`${dashboardBase}/wishlist`} className="mt-6 block w-full rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium hover:bg-gray-50">
                 View All Wishlist
               </Link>
             </div>
@@ -698,10 +700,10 @@ const ProfilePage = () => {
             <div className="bg-white rounded-2xl shadow-xl p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
               <div className="grid grid-cols-2 gap-3">
-                <Link to="/orders" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Orders</Link>
-                <Link to="/wishlist" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Wishlist</Link>
+                <Link to={`${dashboardBase}/orders`} className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Orders</Link>
+                <Link to={`${dashboardBase}/wishlist`} className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Wishlist</Link>
                 <Link to="/help" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Help</Link>
-                <Link to="/settings" className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Settings</Link>
+                <Link to={`${dashboardBase}/settings`} className="rounded-lg border border-gray-200 p-4 text-center text-sm font-medium hover:bg-gray-50">Settings</Link>
               </div>
             </div>
           </div>

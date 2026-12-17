@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BarChart3, TrendingUp, Users, ShoppingCart, ArrowUpRight, ArrowDownRight, Calendar, Download } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 
 const AnalyticsPage = () => {
+    const navigate = useNavigate();
+    const [period, setPeriod] = useState('Last 30 Days');
     const stats = [
         { label: 'Total Spending', value: '$4,250.00', change: '+12.5%', icon: ShoppingCart, color: 'text-blue-600', bg: 'bg-blue-50', trend: 'up' },
         { label: 'Orders Placed', value: '24', change: '+18.2%', icon: BarChart3, color: 'text-purple-600', bg: 'bg-purple-50', trend: 'up' },
@@ -11,11 +14,15 @@ const AnalyticsPage = () => {
     ];
 
     const handleExport = () => {
-        toast.loading('Generating analytics report...');
-        setTimeout(() => {
-            toast.dismiss();
-            toast.success('Report downloaded successfully!');
-        }, 2000);
+        const rows = [['Metric', 'Value'], ...stats.map(stat => [stat.label, stat.value])];
+        const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'buyer-analytics.csv';
+        anchor.click();
+        URL.revokeObjectURL(url);
+        toast.success('Analytics CSV downloaded');
     };
 
     return (
@@ -26,10 +33,12 @@ const AnalyticsPage = () => {
                     <p className="text-gray-600 mt-1">Deep dive into your shopping habits and spending</p>
                 </div>
                 <div className="flex gap-3">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-all shadow-sm">
+                    <label className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50 transition-all shadow-sm">
                         <Calendar size={18} />
-                        <span>Last 30 Days</span>
-                    </button>
+                        <select aria-label="Analytics date range" value={period} onChange={event => setPeriod(event.target.value)} className="bg-transparent">
+                            <option>Last 30 Days</option><option>Last 90 Days</option><option>This Year</option>
+                        </select>
+                    </label>
                     <button
                         onClick={handleExport}
                         className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-100"
@@ -115,7 +124,7 @@ const AnalyticsPage = () => {
                         ))}
                     </div>
                     <div className="mt-8 pt-6 border-t border-gray-50">
-                        <button className="w-full py-3 bg-gray-50 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-100 transition-all">
+                        <button onClick={() => navigate('/dashboard/reports')} className="w-full py-3 bg-gray-50 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-100 transition-all">
                             View Full Breakdown
                         </button>
                     </div>
@@ -152,7 +161,7 @@ const AnalyticsPage = () => {
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        <button className="text-blue-600 hover:text-blue-800 font-bold text-sm">View</button>
+                                        <button onClick={() => navigate(item.tip.toLowerCase().includes('wishlist') ? '/dashboard/wishlist' : '/dashboard/orders')} className="text-blue-600 hover:text-blue-800 font-bold text-sm">View</button>
                                     </td>
                                 </tr>
                             ))}

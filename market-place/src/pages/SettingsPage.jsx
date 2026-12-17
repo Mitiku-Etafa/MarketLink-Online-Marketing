@@ -71,7 +71,7 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#f8faf9] p-4 md:p-6 lg:p-8">
       <h1 className="text-3xl font-bold text-gray-800 mb-6">Account Settings</h1>
 
       <div className="flex flex-col lg:flex-row gap-6">

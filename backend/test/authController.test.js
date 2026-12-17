@@ -46,7 +46,7 @@ require.cache[emailPath] = {
     exports: async (options) => sentEmails.push(options)
 };
 
-const { registerUser, googleAuth, forgotPassword, verifyResetCode, resetPassword } =
+const { registerUser, verifyEmail, resendVerificationEmail, googleAuth, forgotPassword, verifyResetCode, resetPassword } =
     require('../controllers/authController');
 const { authorize } = require('../middleware/authMiddleware');
 const normalizeRole = require('../utils/roles');
@@ -108,6 +108,55 @@ test('registration stores a customer account as a buyer role', async () => {
     const insert = queryCalls.find(({ sql }) => sql.startsWith('INSERT INTO users'));
     assert.equal(res.statusCode, 201);
     assert.equal(insert.params[3], 'user');
+    assert.match(sentEmails[0].html, /\/verify-email\?token=/);
+});
+
+test('email verification activates the matching account and consumes its token', async () => {
+    const res = makeResponse();
+    db.query = async (sql, params = []) => {
+        queryCalls.push({ sql, params });
+        if (sql.startsWith('SELECT * FROM users WHERE verification_token = ?')) {
+            return [[{ id: 7, email: 'buyer@example.test', is_verified: 0 }], []];
+        }
+        return [{ affectedRows: 1 }, []];
+    };
+
+    await verifyEmail({ params: { token: 'valid-token' } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.match(res.body.message, /verified/i);
+    assert.deepEqual(queryCalls.at(-1).params, [7]);
+});
+
+test('email verification rejects invalid or already-used tokens', async () => {
+    const res = makeResponse();
+    db.query = async () => [[], []];
+
+    await verifyEmail({ params: { token: 'invalid-token' } }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+});
+
+test('resending verification emails rotates the token and emails a frontend verification link', async () => {
+    const res = makeResponse();
+    db.query = async (sql, params = []) => {
+        queryCalls.push({ sql, params });
+        if (sql.startsWith('SELECT id, email, is_verified')) {
+            return [[{ id: 7, email: 'buyer@example.test', is_verified: 0 }], []];
+        }
+        return [{ affectedRows: 1 }, []];
+    };
+    process.env.FRONTEND_URL = 'https://marketlink.example.test/';
+
+    await resendVerificationEmail({ body: { email: ' Buyer@Example.Test ' } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(queryCalls[0].params[0], 'buyer@example.test');
+    assert.equal(queryCalls[1].params[1], 7);
+    assert.match(sentEmails[0].html, /https:\/\/marketlink\.example\.test\/verify-email\?token=/);
+    delete process.env.FRONTEND_URL;
 });
 
 test('Google registration rejects requested admin privileges', async () => {

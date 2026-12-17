@@ -20,7 +20,7 @@ const DashboardStats = () => {
         if (user?.role === 'seller' || user?.role === 'both') {
           const data = await orderService.getSellerStats();
           nextStats = [
-            { label: 'Total Revenue', value: `$${Number(data.totalRevenue).toFixed(2)}`, icon: <CreditCard size={24} aria-hidden="true" /> },
+            { label: 'Total Revenue', value: `ETB ${Number(data.totalRevenue).toLocaleString()}`, icon: <CreditCard size={24} aria-hidden="true" /> },
             { label: 'Orders', value: data.totalOrders, icon: <ShoppingBag size={24} aria-hidden="true" /> },
             { label: 'Items Sold', value: data.itemsSold, icon: <Package size={24} aria-hidden="true" /> },
             { label: 'Active Listings', value: data.activeProducts, icon: <Package size={24} aria-hidden="true" /> }
@@ -28,7 +28,7 @@ const DashboardStats = () => {
         } else if (user?.role === 'admin') {
           const data = await orderService.getAdminStats();
           nextStats = [
-            { label: 'Platform Revenue', value: `$${Number(data.totalRevenue).toFixed(2)}`, icon: <CreditCard size={24} aria-hidden="true" /> },
+            { label: 'Platform Revenue', value: `ETB ${Number(data.totalRevenue).toLocaleString()}`, icon: <CreditCard size={24} aria-hidden="true" /> },
             { label: 'Orders', value: data.totalOrders, icon: <ShoppingBag size={24} aria-hidden="true" /> },
             { label: 'Users', value: data.totalUsers, icon: <Users size={24} aria-hidden="true" /> },
             { label: 'Products', value: data.totalProducts, icon: <Package size={24} aria-hidden="true" /> }
@@ -39,10 +39,12 @@ const DashboardStats = () => {
             wishlistService.getWishlist()
           ]);
           const totalSpent = orders.reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
+          const returns = orders.filter(order => ['returned', 'refunded'].includes(String(order.status || '').toLowerCase())).length;
           nextStats = [
-            { label: 'Total Orders', value: orders.length, icon: <ShoppingBag size={24} aria-hidden="true" /> },
-            { label: 'Total Spent', value: `$${totalSpent.toFixed(2)}`, icon: <CreditCard size={24} aria-hidden="true" /> },
-            { label: 'Wishlist Items', value: wishlist.length, icon: <Package size={24} aria-hidden="true" /> }
+            { label: 'Total spent', value: `ETB ${totalSpent.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, detail: 'Across all recorded orders', icon: <CreditCard size={24} aria-hidden="true" /> },
+            { label: 'Orders', value: orders.length.toLocaleString(), detail: 'All time', icon: <ShoppingBag size={24} aria-hidden="true" /> },
+            { label: 'Wishlist', value: wishlist.length.toLocaleString(), detail: 'Saved items', icon: <Package size={24} aria-hidden="true" /> },
+            { label: 'Returns', value: returns.toLocaleString(), detail: 'Returned or refunded', icon: <Users size={24} aria-hidden="true" /> }
           ];
         }
         if (active) setStats(nextStats);
@@ -64,17 +66,13 @@ const DashboardStats = () => {
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
 
   return (
-    <section className="p-6">
-      <h2 className="mb-2 text-2xl font-bold text-gray-900">Overview</h2>
-      <p className="mb-6 text-gray-600">Account statistics from your marketplace data</p>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map(({ label, value, icon }) => (
-          <div key={label} className="rounded-xl border border-gray-200 bg-white p-5">
-            <div className="mb-4 inline-flex rounded-lg bg-blue-50 p-2 text-blue-600">
-              {icon}
-            </div>
-            <p className="text-3xl font-bold text-gray-900">{value}</p>
-            <p className="mt-1 text-sm text-gray-600">{label}</p>
+    <section aria-label="Account metrics">
+      <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 lg:grid-cols-4 lg:divide-y-0">
+        {stats.map(({ label, value, detail, icon }) => (
+          <div key={label} className="min-w-0 p-5 sm:p-6">
+            <p className="truncate text-sm font-medium text-slate-500 sm:text-base">{label}</p>
+            <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{value}</p>
+            {detail ? <p className="mt-2 text-sm text-slate-500">{detail}</p> : <span className="mt-2 inline-flex text-emerald-700">{icon}</span>}
           </div>
         ))}
         {stats.length === 0 && <p className="text-gray-600">No statistics are available.</p>}

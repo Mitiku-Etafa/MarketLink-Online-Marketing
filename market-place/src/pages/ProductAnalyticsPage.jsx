@@ -63,7 +63,7 @@ const ProductAnalyticsPage = () => {
   const stockCount = products.reduce((total, product) => total + Math.max(0, Number(product.stock) || 0), 0);
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4 md:p-8">
+    <main className="min-h-screen bg-[#f8faf9] p-4 md:p-8">
       <div className="mx-auto max-w-6xl">
         {selectedProduct ? (
           <>
