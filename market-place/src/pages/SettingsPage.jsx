@@ -1,8 +1,11 @@
 // src/pages/SettingsPage.jsx
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/useAuth';
+import { useLocation } from 'react-router-dom';
 
 const SettingsPage = () => {
+  const location = useLocation();
+  const dashboardBackground = location.pathname.startsWith('/dashboard') ? 'bg-[#f3f7fd]' : 'bg-[#f8faf9]';
   const { user, updateProfile } = useAuth();
   const [activeSection, setActiveSection] = useState('profile');
 
@@ -71,7 +74,7 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8faf9] p-4 md:p-6 lg:p-8">
+    <div className={`min-h-screen ${dashboardBackground} p-4 md:p-6 lg:p-8`}>
       <h1 className="text-3xl font-bold text-gray-800 mb-6">Account Settings</h1>
 
       <div className="flex flex-col lg:flex-row gap-6">

@@ -54,7 +54,7 @@ const RegisterPageContent = () => {
 
         if (result.success) {
           toast.success(`Welcome, ${result.name}!`);
-          navigate('/dashboard');
+          navigate(result.role === 'seller' ? '/seller' : '/dashboard');
         } else {
           toast.error(result.message || 'Google registration failed');
         }

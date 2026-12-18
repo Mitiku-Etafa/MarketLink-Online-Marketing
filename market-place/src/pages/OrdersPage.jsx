@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useCart } from '../context/useCart';
 import { toast } from 'react-hot-toast';
 import orderService from '../services/orderService';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const OrdersPage = () => {
+  const location = useLocation();
+  const dashboardBackground = location.pathname.startsWith('/dashboard') ? 'bg-[#f3f7fd]' : 'bg-[#f8faf9]';
   const [activeTab, setActiveTab] = useState('all');
   const [expandedOrder, setExpandedOrder] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,7 +98,7 @@ const OrdersPage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className={`min-h-screen flex items-center justify-center ${dashboardBackground}`}>
         <LoadingSpinner />
       </div>
     );
@@ -104,7 +106,7 @@ const OrdersPage = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
+      <div className={`min-h-screen flex items-center justify-center p-4 ${dashboardBackground}`}>
         <div className="text-center bg-white p-8 rounded-2xl shadow-xl max-w-md">
           <div className="text-red-500 text-5xl mb-4">⚠️</div>
           <h2 className="text-2xl font-bold mb-2">Error</h2>
@@ -116,7 +118,7 @@ const OrdersPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8faf9] p-4 md:p-6 lg:p-8">
+    <div className={`min-h-screen ${dashboardBackground} p-4 md:p-6 lg:p-8`}>
       {/* Header */}
       <div className="mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">

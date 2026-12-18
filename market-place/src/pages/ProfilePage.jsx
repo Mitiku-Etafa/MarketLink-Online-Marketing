@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { useCart } from '../context/useCart';
@@ -19,6 +19,7 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const dashboardBase = location.pathname.startsWith('/dashboard') ? '/dashboard' : '';
+  const dashboardBackground = dashboardBase ? 'bg-[#f3f7fd]' : 'bg-[#f8faf9]';
   const { user, updateProfile, logout, switchToSeller } = useAuth();
   const { savedItems = [] } = useCart();
   const [isEditing, setIsEditing] = useState(false);
@@ -152,7 +153,7 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8faf9]">
+    <div className={`min-h-screen ${dashboardBackground}`}>
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-6">

@@ -1,63 +1,21 @@
-import React, { useEffect, useState } from 'react';
-import orderService from '../../services/orderService';
-import wishlistService from '../../services/wishlistService';
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
-const getGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-};
-
-const WelcomeBanner = ({ userName = 'there', userRole = 'user' }) => {
-  const [activity, setActivity] = useState({ ordersThisMonth: null, wishlistItems: null, onTheWay: null });
+const WelcomeBanner = ({ userName = 'there' }) => {
   const firstName = userName.trim().split(/\s+/)[0] || 'there';
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([orderService.getMyOrders(), wishlistService.getWishlist()])
-      .then(([orders, wishlist]) => {
-        const now = new Date();
-        const currentMonthOrders = orders.filter(order => {
-          const createdAt = new Date(order.created_at);
-          return !Number.isNaN(createdAt.getTime()) && createdAt.getFullYear() === now.getFullYear() && createdAt.getMonth() === now.getMonth();
-        });
-        const onTheWay = currentMonthOrders.filter(order => !['delivered', 'cancelled', 'refunded', 'returned'].includes(String(order.status || '').toLowerCase())).length;
-        if (active) setActivity({ ordersThisMonth: currentMonthOrders.length, wishlistItems: wishlist.length, onTheWay });
-      })
-      .catch(error => {
-        console.error('Unable to load account summary:', error);
-        if (active) setActivity({ ordersThisMonth: null, wishlistItems: null, onTheWay: null });
-      });
-    return () => { active = false; };
-  }, []);
-
-  const countText = (value) => value === null ? '—' : value.toLocaleString();
-  const roleLabel = userRole === 'both' ? 'Buyer account' : userRole === 'seller' ? 'Seller account' : 'Buyer account';
-
   return (
-    <section className="relative mb-6 overflow-hidden rounded-3xl bg-[#0d3d33] px-6 py-7 text-white shadow-sm sm:px-8 sm:py-8 lg:flex lg:min-h-[190px] lg:items-center lg:justify-between lg:px-9">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-36 h-[390px] w-[390px] rounded-full border-[48px] border-white/[0.035]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-24 h-[300px] w-[300px] rounded-full border-[30px] border-white/[0.035]" />
-      <div className="relative z-10 max-w-3xl">
-        <span className="inline-flex rounded-full bg-white/10 px-3.5 py-1 text-sm font-medium text-emerald-50">{roleLabel}</span>
-        <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{getGreeting()}, {firstName}</h2>
-        <p className="mt-2 text-base leading-relaxed text-emerald-100/80 sm:text-lg">
-          {activity.onTheWay === null
-            ? 'Your orders and saved items, all in one place.'
-            : `${activity.onTheWay} ${activity.onTheWay === 1 ? 'order is' : 'orders are'} on the way and ${activity.wishlistItems} ${activity.wishlistItems === 1 ? 'item is' : 'items are'} in your wishlist.`}
-        </p>
+    <section className="relative isolate mb-6 flex min-h-[150px] flex-col justify-center gap-5 overflow-hidden rounded-[24px] bg-gradient-to-r from-blue-600 via-blue-600 to-blue-500 px-6 py-7 text-white shadow-sm sm:px-8 lg:min-h-[150px] lg:flex-row lg:items-center lg:justify-between lg:px-10">
+      <div className="relative z-10">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">Welcome back, {firstName}!</h2>
+        <p className="mt-2 max-w-2xl text-sm text-blue-100 sm:text-lg">Track your purchases, manage saved items, and find new deals.</p>
       </div>
-      <div className="relative z-10 mt-6 flex gap-8 sm:gap-10 lg:mt-0 lg:pl-8">
-        <div>
-          <p className="text-3xl font-bold text-white sm:text-4xl">{countText(activity.ordersThisMonth)}</p>
-          <p className="mt-1 text-sm text-emerald-100/75 sm:text-base">Orders this month</p>
-        </div>
-        <div>
-          <p className="text-3xl font-bold text-white sm:text-4xl">{countText(activity.wishlistItems)}</p>
-          <p className="mt-1 text-sm text-emerald-100/75 sm:text-base">Wishlist items</p>
-        </div>
-      </div>
+      <Link to="/products" className="relative z-10 inline-flex min-h-12 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-white px-5 py-3 font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:self-center">
+        Browse products <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+      <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 h-[330px] w-[330px] rounded-full border-[42px] border-white/[0.07]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-4 -top-24 h-[260px] w-[260px] rounded-full border-[28px] border-white/[0.08]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-[18%] h-40 w-40 rounded-full bg-blue-300/20" />
     </section>
   );
 };

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
-import { BarChart3, FileText, Heart, LayoutDashboard, LogOut, Settings, ShoppingBag, Store, UserRound } from 'lucide-react';
+import { BarChart3, FileText, Heart, LayoutDashboard, LogOut, Settings, ShoppingBag, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import DashboardHeader from '../dashboard/DashboardHeader';
 
@@ -30,13 +30,13 @@ const DashboardLayout = ({ children }) => {
     navigate('/login', { replace: true });
   };
 
-  const renderLinks = (links) => links.map(({ label, to, Icon: ICON }) => {
+  const renderLinks = (links) => links.map(({ label, to, Icon }) => {
     const active = to === '/dashboard'
       ? location.pathname.replace(/\/+$/, '') === to
       : location.pathname === to || location.pathname.startsWith(`${to}/`);
     return (
-      <Link key={to} to={to} onClick={() => setMobileNavOpen(false)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm font-semibold transition-colors ${active ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'}`}>
-        {React.createElement(ICON, { size: 20, 'aria-hidden': true })}
+      <Link key={to} to={to} onClick={() => setMobileNavOpen(false)} aria-current={active ? 'page' : undefined} className={`relative flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium transition-colors ${active ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+        <Icon size={19} strokeWidth={active ? 2.4 : 1.9} aria-hidden="true" />
         <span>{label}</span>
       </Link>
     );
@@ -44,27 +44,27 @@ const DashboardLayout = ({ children }) => {
 
   const sidebarContent = (
     <>
-      <Link to="/" onClick={() => setMobileNavOpen(false)} className="flex h-[104px] shrink-0 items-center gap-3 border-b border-slate-100 px-7 text-slate-900">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-700 text-white"><Store size={27} aria-hidden="true" /></span>
-        <span className="text-2xl font-bold tracking-tight">Marketplace</span>
+      <Link to="/" onClick={() => setMobileNavOpen(false)} className="flex h-28 shrink-0 items-center gap-3 border-b border-slate-100 px-6 text-slate-900">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-2xl font-bold text-white shadow-sm">M</span>
+        <span className="text-2xl font-bold tracking-tight">MarketLink</span>
       </Link>
       <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7" aria-label="Buyer dashboard navigation">
         <div>
-          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">Main menu</p>
+          <p className="mb-3 px-4 text-xs font-bold uppercase tracking-wide text-slate-400">Main menu</p>
           <div className="space-y-1.5">{renderLinks(mainLinks)}</div>
         </div>
         <div>
-          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">Account</p>
+          <p className="mb-3 px-4 text-xs font-bold uppercase tracking-wide text-slate-400">Account</p>
           <div className="space-y-1.5">{renderLinks(accountLinks)}</div>
         </div>
         <div>
-          <p className="mb-3 px-3 text-xs font-semibold text-slate-500">Insights</p>
+          <p className="mb-3 px-4 text-xs font-bold uppercase tracking-wide text-slate-400">Insights</p>
           <div className="space-y-1.5">{renderLinks(insightLinks)}</div>
         </div>
       </nav>
-      <div className="shrink-0 border-t border-slate-200 p-5">
-        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold text-red-700 transition hover:bg-red-50">
-          <LogOut size={20} aria-hidden="true" />
+      <div className="shrink-0 border-t border-slate-100 p-4">
+        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50">
+          <LogOut size={18} aria-hidden="true" />
           Sign out
         </button>
       </div>
@@ -72,8 +72,8 @@ const DashboardLayout = ({ children }) => {
   );
 
   return (
-    <div className="min-h-screen bg-[#f8faf9] lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+    <div className="min-h-screen bg-[#f3f7fd] lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col border-r border-slate-200/80 bg-white lg:flex">
         {sidebarContent}
       </aside>
       {mobileNavOpen && (
@@ -88,7 +88,7 @@ const DashboardLayout = ({ children }) => {
           menuOpen={mobileNavOpen}
           onSearch={(query) => navigate(`/products?q=${encodeURIComponent(query)}`)}
         />
-        <main className="flex-1 bg-[#f8faf9]">{children}</main>
+        <main className="flex-1 bg-[#f3f7fd] px-4 pb-8 sm:px-6 lg:px-8 lg:pb-10 xl:px-10">{children}</main>
       </div>
     </div>
   );

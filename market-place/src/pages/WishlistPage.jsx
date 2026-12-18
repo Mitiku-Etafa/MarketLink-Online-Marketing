@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { ShoppingCart, Trash2, Heart, ArrowRight, PackageX, CheckCircle } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/useCart';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const WishlistPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const dashboardBackground = location.pathname.startsWith('/dashboard') ? 'bg-[#f3f7fd]' : 'bg-[#f8faf9]';
   const {
     savedItems: wishlistItems,
     loading,
@@ -84,12 +86,12 @@ const WishlistPage = () => {
   const totalValue = wishlistItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center"><LoadingSpinner /></div>;
+    return <div className={`min-h-screen flex items-center justify-center ${dashboardBackground}`}><LoadingSpinner /></div>;
   }
 
   if (error) {
     return (
-      <div className="min-h-screen p-8 text-center">
+      <div className={`min-h-screen p-8 text-center ${dashboardBackground}`}>
         <p className="text-red-700" role="alert">{error.message || 'Unable to load your wishlist'}</p>
         <button type="button" onClick={() => globalThis.location.reload()} className="mt-4 text-blue-600">
           Try again
@@ -99,7 +101,7 @@ const WishlistPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-transparent p-4 md:p-6 lg:p-8 font-sans">
+    <div className={`min-h-screen ${dashboardBackground} p-4 md:p-6 lg:p-8 font-sans`}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-800">My Wishlist</h1>

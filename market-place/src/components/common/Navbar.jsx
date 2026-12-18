@@ -29,8 +29,8 @@ const Navbar = () => {
     { name: 'Home', path: '/', roles: ['all'] },
     { name: 'Products', path: '/products', roles: ['all'] },
     { name: 'Categories', path: '/categories', roles: ['all'] },
-    { name: 'My Dashboard', path: '/dashboard', roles: ['buyer', 'both', 'admin'] },
-    { name: 'Seller Port', path: '/seller', roles: ['seller', 'both', 'admin'] },
+    { name: 'My Dashboard', path: '/dashboard', roles: ['buyer', 'both'] },
+    { name: 'Seller Port', path: '/seller', roles: ['seller', 'both'] },
     { name: 'Admin', path: '/admin', roles: ['admin'] },
   ];
 
@@ -42,7 +42,7 @@ const Navbar = () => {
     let role = (user.role || 'buyer').toLowerCase();
     if (role === 'user') role = 'buyer';
 
-    return item.roles.includes(role) || role === 'admin' || role === 'both';
+    return item.roles.includes(role);
   });
 
   const handleSearch = (e) => {

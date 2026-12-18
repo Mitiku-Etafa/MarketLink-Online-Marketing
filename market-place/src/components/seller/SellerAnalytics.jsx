@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import orderService from "../../services/orderService";
 import LoadingSpinner from "../common/LoadingSpinner";
 
@@ -32,14 +32,14 @@ const SellerAnalytics = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8faf9]">
+      <div className="min-h-screen flex items-center justify-center bg-[#f3f7fd]">
         <LoadingSpinner />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f8faf9] p-4 md:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#f3f7fd] p-4 md:p-6 lg:p-8">
       <div className="mb-6 md:mb-8">
         <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Shop Analytics</h1>
         <p className="text-gray-600 mt-2">Real-time performance of your products</p>

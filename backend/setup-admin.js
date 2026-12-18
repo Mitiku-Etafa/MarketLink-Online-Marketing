@@ -1,33 +1,34 @@
 const pool = require('./config/db');
-const bcrypt = require('bcryptjs');
 
-async function setupDatabase() {
+async function setupAdmin() {
+    const email = process.argv[2]?.trim().toLowerCase();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        console.error('Usage: node setup-admin.js <registered-email>');
+        process.exitCode = 1;
+        return;
+    }
+
     try {
-        console.log('Cleaning up users table...');
-        await pool.query('DELETE FROM users');
-
-        console.log('Creating default admin account...');
-        const adminEmail = 'admin@zaxip.com';
-        const adminPassword = 'admin123';
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(adminPassword, salt);
-
-        await pool.query(
-            'INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, ?, ?)',
-            ['Administrator', adminEmail, hashedPassword, 'admin', true]
+        const [users] = await pool.query(
+            'SELECT id FROM users WHERE email = ?',
+            [email]
         );
 
-        console.log('-----------------------------------');
-        console.log('Database setup complete!');
-        console.log('Admin Email: ' + adminEmail);
-        console.log('Admin Password: ' + adminPassword);
-        console.log('-----------------------------------');
+        if (users.length === 0) {
+            console.error(`No account found for ${email}. Register and verify it first.`);
+            process.exitCode = 1;
+            return;
+        }
 
-        process.exit(0);
-    } catch (err) {
-        console.error('Setup failed:', err.message);
-        process.exit(1);
+        await pool.query('UPDATE users SET role = ? WHERE id = ?', ['admin', users[0].id]);
+        console.log(`Admin access granted to ${email}. Sign in with that account's existing password.`);
+    } catch (error) {
+        console.error('Admin setup failed:', error.message);
+        process.exitCode = 1;
+    } finally {
+        await pool.end();
     }
 }
 
-setupDatabase();
+setupAdmin();

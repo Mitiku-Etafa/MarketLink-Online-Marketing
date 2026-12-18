@@ -31,14 +31,23 @@ const ProtectedRoute = ({ children, requiredRole }) => {
 
     const targetRole = requiredRole.toLowerCase();
 
-    const hasRole =
-      userRole === 'admin' ||
-      userRole === 'both' ||
-      userRole === targetRole;
+    const roleAccess = {
+      buyer: ['buyer', 'both'],
+      seller: ['seller', 'both'],
+      admin: ['admin']
+    };
+    const hasRole = (roleAccess[targetRole] || [targetRole]).includes(userRole);
 
     if (!hasRole) {
       console.warn(`Access denied. User role: ${userRole}, Required: ${targetRole}`);
-      return <Navigate to="/unauthorized" replace />;
+      const roleHome = {
+        buyer: '/dashboard',
+        user: '/dashboard',
+        seller: '/seller',
+        both: '/seller',
+        admin: '/admin'
+      }[userRole] || '/unauthorized';
+      return <Navigate to={roleHome} replace />;
     }
   }
 
